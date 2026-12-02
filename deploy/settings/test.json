@@ -42,11 +42,6 @@
       "LogicalName": "ctso_sharedcommondataserviceforapps_l2r",
       "ConnectionId": "<test Dataverse connection id>",
       "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-    },
-    {
-      "LogicalName": "ctso_sharedteams_l2r",
-      "ConnectionId": "<test Teams connection id>",
-      "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_teams"
     }
   ],
   "TriggerActions": {

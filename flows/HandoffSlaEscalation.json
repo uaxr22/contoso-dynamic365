@@ -1,33 +1,36 @@
 {
   "name": "Contoso L2R - Handoff SLA escalation",
-  "description": "When a Sales Handoff is created, wait until its SLA due date. If it is still Pending, mark it Escalated, reassign it to the owner's manager (or the escalation team) and alert the sales channel in Teams.",
+  "description": "When a Sales Handoff is created, wait until its SLA due date. If it is still Pending, mark it Escalated, reassign it to the owner's manager (or the escalation team) and create a high-priority follow-up task for the new owner.",
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps": {
         "runtimeSource": "embedded",
-        "connection": { "connectionReferenceLogicalName": "ctso_sharedcommondataserviceforapps_l2r" },
-        "api": { "name": "shared_commondataserviceforapps" }
-      },
-      "shared_teams": {
-        "runtimeSource": "embedded",
-        "connection": { "connectionReferenceLogicalName": "ctso_sharedteams_l2r" },
-        "api": { "name": "shared_teams" }
+        "connection": {
+          "connectionReferenceLogicalName": "ctso_sharedcommondataserviceforapps_l2r"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
       "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
       "contentVersion": "1.0.0.0",
       "parameters": {
-        "$connections": { "defaultValue": {}, "type": "Object" },
-        "$authentication": { "defaultValue": {}, "type": "SecureObject" },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
         "Sales escalation team (ctso_SalesEscalationTeamId)": {
-          "defaultValue": "", "type": "String", "metadata": { "schemaName": "ctso_SalesEscalationTeamId" }
-        },
-        "Escalation Teams group (ctso_EscalationTeamsGroupId)": {
-          "defaultValue": "", "type": "String", "metadata": { "schemaName": "ctso_EscalationTeamsGroupId" }
-        },
-        "Escalation Teams channel (ctso_EscalationTeamsChannelId)": {
-          "defaultValue": "", "type": "String", "metadata": { "schemaName": "ctso_EscalationTeamsChannelId" }
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ctso_SalesEscalationTeamId"
+          }
         }
       },
       "triggers": {
@@ -52,11 +55,19 @@
         "Wait_until_SLA_due": {
           "type": "Wait",
           "runAfter": {},
-          "inputs": { "until": { "timestamp": "@triggerOutputs()?['body/ctso_sladueon']" } }
+          "inputs": {
+            "until": {
+              "timestamp": "@triggerOutputs()?['body/ctso_sladueon']"
+            }
+          }
         },
         "Get_handoff_now": {
           "type": "OpenApiConnection",
-          "runAfter": { "Wait_until_SLA_due": ["Succeeded"] },
+          "runAfter": {
+            "Wait_until_SLA_due": [
+              "Succeeded"
+            ]
+          },
           "inputs": {
             "host": {
               "connectionName": "shared_commondataserviceforapps",
@@ -74,8 +85,17 @@
         },
         "If_still_pending": {
           "type": "If",
-          "runAfter": { "Get_handoff_now": ["Succeeded"] },
-          "expression": { "equals": ["@outputs('Get_handoff_now')?['body/ctso_status']", 100000000] },
+          "runAfter": {
+            "Get_handoff_now": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "equals": [
+              "@outputs('Get_handoff_now')?['body/ctso_status']",
+              100000000
+            ]
+          },
           "actions": {
             "Get_owner": {
               "type": "OpenApiConnection",
@@ -95,12 +115,22 @@
             },
             "Compose_new_owner": {
               "type": "Compose",
-              "runAfter": { "Get_owner": ["Succeeded", "Failed"] },
-              "inputs": "@if(empty(outputs('Get_owner')?['body/_parentsystemuserid_value']), concat('/teams(', parameters('Sales escalation team (ctso_SalesEscalationTeamId)'), ')'), concat('/systemusers(', outputs('Get_owner')?['body/_parentsystemuserid_value'], ')'))"
+              "runAfter": {
+                "Get_owner": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              },
+              "inputs": "@if(not(empty(outputs('Get_owner')?['body/_parentsystemuserid_value'])), concat('/systemusers(', outputs('Get_owner')?['body/_parentsystemuserid_value'], ')'), if(not(empty(parameters('Sales escalation team (ctso_SalesEscalationTeamId)'))), concat('/teams(', parameters('Sales escalation team (ctso_SalesEscalationTeamId)'), ')'), concat('/systemusers(', outputs('Get_handoff_now')?['body/_ownerid_value'], ')')))",
+              "description": "Manager of the current owner; else the escalation team; else keep the current owner."
             },
             "Escalate_handoff": {
               "type": "OpenApiConnection",
-              "runAfter": { "Compose_new_owner": ["Succeeded"] },
+              "runAfter": {
+                "Compose_new_owner": [
+                  "Succeeded"
+                ]
+              },
               "inputs": {
                 "host": {
                   "connectionName": "shared_commondataserviceforapps",
@@ -117,27 +147,35 @@
                 "authentication": "@parameters('$authentication')"
               }
             },
-            "Post_escalation_in_Teams": {
+            "Create_escalation_task": {
               "type": "OpenApiConnection",
-              "runAfter": { "Escalate_handoff": ["Succeeded"] },
+              "runAfter": {
+                "Escalate_handoff": [
+                  "Succeeded"
+                ]
+              },
               "inputs": {
                 "host": {
-                  "connectionName": "shared_teams",
-                  "operationId": "PostMessageToConversation",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                 },
                 "parameters": {
-                  "poster": "Flow bot",
-                  "location": "Channel",
-                  "body/recipient/groupId": "@parameters('Escalation Teams group (ctso_EscalationTeamsGroupId)')",
-                  "body/recipient/channelId": "@parameters('Escalation Teams channel (ctso_EscalationTeamsChannelId)')",
-                  "body/messageBody": "<p><strong>SLA breached:</strong> @{outputs('Get_handoff_now')?['body/ctso_leadid/fullname']} (@{outputs('Get_handoff_now')?['body/ctso_leadid/companyname']}), score @{outputs('Get_handoff_now')?['body/ctso_scoreathandoff']}, was not accepted by @{outputs('Get_owner')?['body/fullname']} in time. It has been escalated.</p>"
+                  "entityName": "tasks",
+                  "item/subject": "SLA breached: follow up @{outputs('Get_handoff_now')?['body/ctso_leadid/fullname']} (@{outputs('Get_handoff_now')?['body/ctso_leadid/companyname']})",
+                  "item/description": "The marketing handoff '@{outputs('Get_handoff_now')?['body/ctso_name']}' (score @{outputs('Get_handoff_now')?['body/ctso_scoreathandoff']}) was not accepted by @{outputs('Get_owner')?['body/fullname']} before its SLA. It has been escalated to you.",
+                  "item/prioritycode": 2,
+                  "item/scheduledend": "@utcNow()",
+                  "item/regardingobjectid_lead_task@odata.bind": "/leads(@{outputs('Get_handoff_now')?['body/_ctso_leadid_value']})",
+                  "item/ownerid@odata.bind": "@outputs('Compose_new_owner')"
                 },
                 "authentication": "@parameters('$authentication')"
               }
             }
           },
-          "else": { "actions": {} }
+          "else": {
+            "actions": {}
+          }
         }
       },
       "outputs": {}
