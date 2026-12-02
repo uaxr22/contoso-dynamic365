@@ -497,6 +497,12 @@ async function deployFlows(api, dir, settings) {
   const connectionsBound = (settings.ConnectionReferences ?? []).every((c) => c.ConnectionId && !c.ConnectionId.startsWith("<"));
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
     const { flow, unresolved } = resolveFlowPlaceholders(JSON.parse(readFileSync(path.join(dir, f), "utf8")), settings.TriggerActions);
+    if (unresolved.length) {
+      // Dataverse validates trigger/action names on save, so a flow that still points at a
+      // Customer Insights - Journeys trigger placeholder can't be saved yet.
+      console.log(`~ flow ${flow.name}: skipped until TriggerActions are set (${unresolved.join(", ")})`);
+      continue;
+    }
     const payload = flowPayload(flow);
     const existing = one(await api.get(`workflows?$select=workflowid,statecode&$filter=category eq 5 and name eq '${q(flow.name)}'`));
     let id;
@@ -509,11 +515,11 @@ async function deployFlows(api, dir, settings) {
       id = (await api.post("workflows", payload)).id;
       console.log(`+ flow ${flow.name}`);
     }
-    if (connectionsBound && unresolved.length === 0) {
+    if (connectionsBound) {
       await api.patch(`workflows(${id})`, { statecode: 1, statuscode: 2 });
       console.log(`  turned on`);
     } else {
-      console.log(`  left off: ${unresolved.length ? "set TriggerActions in settings" : "bind connection references"}`);
+      console.log("  left off: bind connection references in the settings file to turn it on");
     }
   }
 }

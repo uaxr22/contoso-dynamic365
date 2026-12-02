@@ -39,9 +39,9 @@
             "parameters": {
               "catalog": "Cxp",
               "category": "Custom",
-              "entityname": "none",
               "sdkmessagename": "msdynmkt_engagementcaptured_REPLACE_WITH_SUFFIX",
-              "scope": 4
+              "scope": 4,
+              "entityName": "none"
             },
             "authentication": "@parameters('$authentication')"
           }
