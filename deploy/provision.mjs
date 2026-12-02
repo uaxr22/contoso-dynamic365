@@ -506,6 +506,11 @@ async function deployFlows(api, dir, settings) {
     const payload = flowPayload(flow);
     const existing = one(await api.get(`workflows?$select=workflowid,statecode&$filter=category eq 5 and name eq '${q(flow.name)}'`));
     let id;
+    if (existing && !connectionsBound) {
+      // Dataverse refuses to save a flow whose connection references have no connection yet.
+      console.log(`= flow ${flow.name}: exists; updates apply once connection references are bound`);
+      continue;
+    }
     if (existing) {
       id = existing.workflowid;
       if (existing.statecode === 1) await api.patch(`workflows(${id})`, { statecode: 0, statuscode: 1 });
