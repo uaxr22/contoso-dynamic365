@@ -24,7 +24,8 @@ test("choice columns bind to a declared global choice", () => {
   const declared = new Set(schema.globalChoices.map((c) => c.name));
   const cols = [...schema.tables.flatMap((t) => t.columns), ...schema.extendColumns].filter((c) => c.type === "choice");
   for (const c of cols) assert.ok(declared.has(c.choice), `${c.schemaName} -> ${c.choice}`);
-  assert.equal(columnPayload(cols[0], 1033)["GlobalOptionSet@odata.bind"], `/GlobalOptionSetDefinitions(Name='${cols[0].choice}')`);
+  const id = "11111111-2222-3333-4444-555555555555";
+  assert.equal(columnPayload({ ...cols[0], choiceMetadataId: id }, 1033)["GlobalOptionSet@odata.bind"], `/GlobalOptionSetDefinitions(${id})`);
 });
 
 test("option values follow the publisher prefix and match the C# constants", () => {

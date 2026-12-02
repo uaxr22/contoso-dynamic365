@@ -21,6 +21,8 @@ const API = "/api/data/v9.2/";
 
 // ---------- pure payload builders (unit-tested) ----------
 
+const ZERO_ID = "00000000-0000-0000-0000-000000000000";
+
 export const label = (text, lang = 1033) => ({
   "@odata.type": "Microsoft.Dynamics.CRM.Label",
   LocalizedLabels: [{ "@odata.type": "Microsoft.Dynamics.CRM.LocalizedLabel", Label: text, LanguageCode: lang }]
@@ -76,7 +78,8 @@ export function columnPayload(col, lang) {
     case "choice":
       return {
         "@odata.type": "Microsoft.Dynamics.CRM.PicklistAttributeMetadata", ...base,
-        "GlobalOptionSet@odata.bind": `/GlobalOptionSetDefinitions(Name='${col.choice}')`
+        // Dataverse binds a global choice by its MetadataId, not its name.
+        "GlobalOptionSet@odata.bind": `/GlobalOptionSetDefinitions(${col.choiceMetadataId ?? ZERO_ID})`
       };
     default:
       throw new Error(`Unsupported column type '${col.type}' on ${col.schemaName}`);
@@ -372,10 +375,21 @@ async function provisionSchema(api, schema) {
   await api.post("PublishAllXml", {});
 }
 
+const choiceIds = new Map();
+async function choiceMetadataId(api, name) {
+  if (!choiceIds.has(name)) {
+    const c = await api.get(`GlobalOptionSetDefinitions(Name='${name}')?$select=MetadataId`);
+    if (!c && !api.dryRun) throw new Error(`Global choice ${name} not found`);
+    choiceIds.set(name, c && c.MetadataId ? c.MetadataId : ZERO_ID);
+  }
+  return choiceIds.get(name);
+}
+
 async function ensureColumn(api, table, col, lang) {
   const logical = col.schemaName.toLowerCase();
   if (await api.get(`EntityDefinitions(LogicalName='${table}')/Attributes(LogicalName='${logical}')?$select=LogicalName`)) return;
-  await api.post(`EntityDefinitions(LogicalName='${table}')/Attributes`, columnPayload(col, lang));
+  const resolved = col.type === "choice" ? { ...col, choiceMetadataId: await choiceMetadataId(api, col.choice) } : col;
+  await api.post(`EntityDefinitions(LogicalName='${table}')/Attributes`, columnPayload(resolved, lang));
   console.log(`+ column ${table}.${logical}`);
 }
 
