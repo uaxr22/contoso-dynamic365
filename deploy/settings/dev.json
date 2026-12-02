@@ -26,7 +26,7 @@
     },
     {
       "SchemaName": "ctso_SalesEscalationTeamId",
-      "Value": "<default team id of Marketing Trial>"
+      "Value": "85fa3ecf-26da-f111-84e8-6045bd0bc5fa"
     },
     {
       "SchemaName": "ctso_EscalationTeamsGroupId",
