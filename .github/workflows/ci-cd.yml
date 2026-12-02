@@ -129,6 +129,9 @@ jobs:
             --assembly drop/src/Contoso.L2R.Plugins/bin/Release/net462/Contoso.L2R.Plugins.dll \
             --assembly-info drop/assembly-info.json
 
+      - name: Smoke test (live end-to-end, cleans up after itself)
+        run: node deploy/smoke-test.mjs --url "${{ vars.DATAVERSE_URL }}"
+
       - name: Install Power Platform CLI
         run: |
           dotnet tool install --global Microsoft.PowerApps.CLI.Tool
