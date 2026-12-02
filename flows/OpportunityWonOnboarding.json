@@ -115,8 +115,7 @@
                   "entityName": "tasks",
                   "item/subject": "@{items('Create_each_task')?['subject']} - @{outputs('Get_opportunity')?['body/parentaccountid/name']}",
                   "item/scheduledend": "@addDays(utcNow(), items('Create_each_task')?['days'])",
-                  "item/regardingobjectid_opportunity_task@odata.bind": "/opportunities(@{triggerOutputs()?['body/opportunityid']})",
-                  "item/ownerid@odata.bind": "/systemusers(@{outputs('Get_opportunity')?['body/_ownerid_value']})"
+                  "item/regardingobjectid_opportunity_task@odata.bind": "/opportunities(@{triggerOutputs()?['body/opportunityid']})"
                 },
                 "authentication": "@parameters('$authentication')"
               }
