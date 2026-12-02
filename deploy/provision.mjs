@@ -311,7 +311,8 @@ async function client(baseUrl, { dryRun, solution }) {
     baseUrl,
     get: (r) => call("GET", r),
     post: (r, b, opts) => call("POST", r, b, 1, opts),
-    patch: (r, b) => call("PATCH", r, b)
+    patch: (r, b) => call("PATCH", r, b),
+    del: (r) => call("DELETE", r)
   };
 }
 
@@ -484,7 +485,14 @@ async function applySettings(api, settings) {
     const existing = one(await api.get(`connectionreferences?$select=connectionreferenceid&$filter=connectionreferencelogicalname eq '${cr.LogicalName}'`));
     const connection = cr.ConnectionId && !cr.ConnectionId.startsWith("<") ? { connectionid: cr.ConnectionId } : {};
     if (existing) {
-      if (connection.connectionid) await api.patch(`connectionreferences(${existing.connectionreferenceid})`, connection);
+      if (connection.connectionid) {
+        try {
+          await api.patch(`connectionreferences(${existing.connectionreferenceid})`, connection);
+        } catch (e) {
+          // Connections belong to people; the deployment identity can only bind ones shared with it.
+          console.log(`::warning::Could not bind ${cr.LogicalName}: ${e.message.slice(0, 160)}`);
+        }
+      }
       continue;
     }
     await api.post("connectionreferences", {
@@ -506,18 +514,38 @@ async function deployFlows(api, dir, settings) {
       continue;
     }
     const payload = flowPayload(flow);
-    const existing = one(await api.get(`workflows?$select=workflowid,statecode&$filter=category eq 5 and name eq '${q(flow.name)}'`));
+    const existing = one(await api.get(`workflows?$select=workflowid,statecode,clientdata&$filter=category eq 5 and name eq '${q(flow.name)}'`));
     let id;
-    if (existing && !connectionsBound) {
-      // Dataverse refuses to save a flow whose connection references have no connection yet.
-      console.log(`= flow ${flow.name}: exists; updates apply once connection references are bound`);
-      continue;
-    }
     if (existing) {
       id = existing.workflowid;
-      if (existing.statecode === 1) await api.patch(`workflows(${id})`, { statecode: 0, statuscode: 1 });
-      await api.patch(`workflows(${id})`, { clientdata: payload.clientdata, description: payload.description });
-      console.log(`~ flow ${flow.name}`);
+      const same = (() => {
+        try { return JSON.stringify(JSON.parse(existing.clientdata).properties.definition) === JSON.stringify(flow.properties.definition); }
+        catch { return false; }
+      })();
+      if (same) {
+        console.log(`= flow ${flow.name} (${existing.statecode === 1 ? "on" : "off"})`);
+        if (existing.statecode === 1 || !connectionsBound) continue;
+      } else if (existing.statecode === 1) {
+        try {
+          await api.patch(`workflows(${id})`, { statecode: 0, statuscode: 1 });
+          await api.patch(`workflows(${id})`, { clientdata: payload.clientdata, description: payload.description });
+          await api.patch(`workflows(${id})`, { statecode: 1, statuscode: 2 });
+          console.log(`~ flow ${flow.name} (updated, still on)`);
+        } catch (e) {
+          console.log(`::warning::Flow '${flow.name}' is on and could not be updated by the deployment identity: ${e.message.slice(0, 160)}`);
+        }
+        continue;
+      } else {
+        try {
+          await api.patch(`workflows(${id})`, { clientdata: payload.clientdata, description: payload.description });
+          console.log(`~ flow ${flow.name}`);
+        } catch {
+          // Saving an off flow re-validates its connections; replace the draft instead.
+          await api.del(`workflows(${id})`);
+          id = (await api.post("workflows", payload)).id;
+          console.log(`~ flow ${flow.name} (replaced draft)`);
+        }
+      }
     } else {
       id = (await api.post("workflows", payload)).id;
       console.log(`+ flow ${flow.name}`);
@@ -532,7 +560,7 @@ async function deployFlows(api, dir, settings) {
         console.log(`::warning::Flow '${flow.name}' saved but not turned on: ${e.message.slice(0, 200)}`);
       }
     } else {
-      console.log("  left off: bind connection references in the settings file to turn it on");
+      console.log("  left off: bind its connection and turn it on in Power Automate (or bind it in the settings file)");
     }
   }
 }
