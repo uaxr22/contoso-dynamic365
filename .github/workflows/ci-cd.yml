@@ -63,7 +63,8 @@ jobs:
       - name: Provisioning and contract tests
         run: |
           mkdir -p test-results
-          node --test deploy/provision.test.mjs
+          (cd deploy && npm ci --no-audit --no-fund)
+          node --test deploy/provision.test.mjs deploy/ui.test.mjs
           node deploy/provision.mjs --dry-run > test-results/provision-dry-run.log
           echo "Dry run planned $(grep -c '^\[dry-run\]' test-results/provision-dry-run.log) Web API calls"
 
@@ -108,6 +109,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Install deployment script dependencies
+        run: cd deploy && npm ci --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
           name: plugin-assembly
@@ -167,6 +170,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Install deployment script dependencies
+        run: cd deploy && npm ci --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
           name: solution-packages
@@ -200,6 +205,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Install deployment script dependencies
+        run: cd deploy && npm ci --no-audit --no-fund
       - uses: actions/download-artifact@v4
         with:
           name: solution-packages

@@ -30,9 +30,10 @@ Contoso.L2R.Opportunity = (function () {
         var score = formContext.getAttribute("ctso_scoreatconversion");
         var text = attributionText(journey ? journey.getValue() : null, score ? score.getValue() : null);
 
-        var section = formContext.ui.tabs.get("summary") &&
-            formContext.ui.tabs.get("summary").sections.get("ctso_attribution");
-        if (section) section.setVisible(!!text);
+        formContext.ui.tabs.forEach(function (tab) {
+            var section = tab.sections.get("ctso_attribution");
+            if (section) section.setVisible(!!text);
+        });
 
         if (text) formContext.ui.setFormNotification(text, "INFO", "ctso_attribution");
     }

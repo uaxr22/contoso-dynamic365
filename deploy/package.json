@@ -1,0 +1,10 @@
+{
+  "name": "contoso-l2r-deploy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deployment scripts for the Contoso Lead-to-Revenue Dataverse solution",
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.5"
+  }
+}

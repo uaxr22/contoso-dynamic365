@@ -15,6 +15,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { deployUi } from "./ui.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const API = "/api/data/v9.2/";
@@ -307,6 +308,7 @@ async function client(baseUrl, { dryRun, solution }) {
   };
   return {
     dryRun,
+    baseUrl,
     get: (r) => call("GET", r),
     post: (r, b, opts) => call("POST", r, b, 1, opts),
     patch: (r, b) => call("PATCH", r, b)
@@ -537,7 +539,7 @@ async function seedData(api, schema) {
   }
 }
 
-export const STAGES_ORDER = ["solution", "schema", "assembly", "plugins", "webresources", "settings", "flows", "data"];
+export const STAGES_ORDER = ["solution", "schema", "assembly", "plugins", "webresources", "ui", "settings", "flows", "data"];
 
 async function main(argv) {
   const arg = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
@@ -559,6 +561,7 @@ async function main(argv) {
     assembly: () => deployAssembly(api, reg, arg("--assembly"), arg("--assembly-info")),
     plugins: () => registerPlugins(api, reg),
     webresources: () => deployWebResources(api, path.join(root, "src", "WebResources", "scripts")),
+    ui: () => (api.dryRun ? console.log("~ ui: skipped in dry run (needs live forms)") : deployUi(api)),
     settings: () => applySettings(api, settings),
     flows: () => deployFlows(api, path.join(root, "flows"), settings),
     data: () => seedData(api, schema)

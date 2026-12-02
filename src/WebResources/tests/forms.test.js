@@ -51,7 +51,7 @@ function mockForm(values, formType = 2) {
             setFormNotification: (text, level, id) => { notifications[id] = { text, level }; },
             clearFormNotification: (id) => { delete notifications[id]; },
             controls: { forEach: (fn) => Object.values(controls).forEach(fn) },
-            tabs: { get: (t) => (t === "summary" ? { sections: { get: (s) => sections[s] } } : null) }
+            tabs: { forEach: (fn) => [{ sections: { get: (s) => sections[s] || null } }].forEach(fn) }
         }
     };
 }
