@@ -1,0 +1,104 @@
+{
+  "name": "Contoso L2R - Capture journey engagement",
+  "description": "Journeys raise the 'Engagement captured' custom trigger (Activate a trigger tile) on email clicks, downloads, demo requests and event check-ins. This flow turns each signal into an Engagement Activity, which the plug-ins score.",
+  "notes": "Trigger: Dataverse 'When an action is performed'. Catalog = Customer Insights - Journeys custom triggers, Action name = msdynmkt_engagementcaptured_<suffix>. After import, reselect the action in each environment (the suffix differs). ctso_externalkey makes the create idempotent: a replayed signal updates the same row instead of scoring twice.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ctso_sharedcommondataserviceforapps_l2r"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_engagement_captured_trigger_fires": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "BusinessEventsTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "catalog": "Cxp",
+              "category": "Custom",
+              "entityname": "none",
+              "sdkmessagename": "msdynmkt_engagementcaptured_REPLACE_WITH_SUFFIX",
+              "scope": 4
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Map_activity_type": {
+          "type": "Compose",
+          "runAfter": {},
+          "inputs": {
+            "Email Click": 100000000,
+            "Content Download": 100000001,
+            "Webinar Attended": 100000002,
+            "Pricing Page Visit": 100000003,
+            "Demo Request": 100000004,
+            "Event Attended": 100000005,
+            "Unsubscribed": 100000006
+          }
+        },
+        "Contact_id": {
+          "type": "Compose",
+          "runAfter": {
+            "Map_activity_type": [
+              "Succeeded"
+            ]
+          },
+          "inputs": "@triggerOutputs()?['body/InputParameters/msdynmkt_profileid']"
+        },
+        "Upsert_engagement_activity": {
+          "description": "Upsert by alternate key ctso_externalkey = contact + type + signal timestamp.",
+          "type": "OpenApiConnection",
+          "runAfter": {
+            "Contact_id": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "UpdateRecord",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "ctso_engagementactivities",
+              "recordId": "ctso_externalkey='@{outputs('Contact_id')}|@{triggerOutputs()?['body/InputParameters/msdynmkt_activitytype']}|@{triggerOutputs()?['body/InputParameters/msdynmkt_signaltimestamp']}'",
+              "item/ctso_name": "@{triggerOutputs()?['body/InputParameters/msdynmkt_activitytype']} via @{triggerOutputs()?['body/InputParameters/msdynmkt_sourcejourney']}",
+              "item/ctso_activitytype": "@outputs('Map_activity_type')?[triggerOutputs()?['body/InputParameters/msdynmkt_activitytype']]",
+              "item/ctso_contactid@odata.bind": "/contacts(@{outputs('Contact_id')})",
+              "item/ctso_occurredon": "@triggerOutputs()?['body/InputParameters/msdynmkt_signaltimestamp']",
+              "item/ctso_source": "@triggerOutputs()?['body/InputParameters/msdynmkt_sourcejourney']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "outputs": {}
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,131 @@
+{
+  "name": "Contoso L2R - Opportunity won: start onboarding",
+  "description": "When an opportunity is closed as won, fire the Customer Insights - Journeys 'Customer onboarding started' custom trigger for the primary contact and create onboarding tasks for the account owner.",
+  "notes": "Custom trigger action names carry an environment-specific suffix (msdynmkt_<name>_<suffix>). After import, open 'Fire onboarding journey trigger' and reselect the trigger's action from the list in each environment.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "ctso_sharedcommondataserviceforapps_l2r" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "When_an_opportunity_is_won": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "opportunity",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "statecode",
+              "subscriptionRequest/filterexpression": "statecode eq 1"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Get_opportunity": {
+          "type": "OpenApiConnection",
+          "runAfter": {},
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "opportunities",
+              "recordId": "@triggerOutputs()?['body/opportunityid']",
+              "$select": "name,actualvalue,_parentcontactid_value,_parentaccountid_value,_ownerid_value",
+              "$expand": "parentaccountid($select=name,_primarycontactid_value)"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Primary_contact": {
+          "type": "Compose",
+          "runAfter": { "Get_opportunity": ["Succeeded"] },
+          "inputs": "@coalesce(outputs('Get_opportunity')?['body/_parentcontactid_value'], outputs('Get_opportunity')?['body/parentaccountid/_primarycontactid_value'])"
+        },
+        "If_contact_known": {
+          "type": "If",
+          "runAfter": { "Primary_contact": ["Succeeded"] },
+          "expression": { "not": { "equals": ["@outputs('Primary_contact')", "@null"] } },
+          "actions": {
+            "Fire_onboarding_journey_trigger": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "actionName": "msdynmkt_customeronboardingstarted_REPLACE_WITH_SUFFIX",
+                  "item/msdynmkt_signaluserauthid": "@outputs('Primary_contact')",
+                  "item/msdynmkt_profileid": "@outputs('Primary_contact')",
+                  "item/msdynmkt_signaltimestamp": "@utcNow()",
+                  "item/msdynmkt_signalingestiontimestamp": "@utcNow()",
+                  "item/msdynmkt_opportunityname": "@outputs('Get_opportunity')?['body/name']",
+                  "item/msdynmkt_dealvalue": "@outputs('Get_opportunity')?['body/actualvalue']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "else": { "actions": {} }
+        },
+        "Onboarding_tasks": {
+          "type": "Compose",
+          "runAfter": { "If_contact_known": ["Succeeded", "Failed", "Skipped"] },
+          "inputs": [
+            { "subject": "Kick-off call with customer", "days": 2 },
+            { "subject": "Confirm success criteria and go-live date", "days": 5 },
+            { "subject": "30-day health check", "days": 30 }
+          ]
+        },
+        "Create_each_task": {
+          "type": "Foreach",
+          "runAfter": { "Onboarding_tasks": ["Succeeded"] },
+          "foreach": "@outputs('Onboarding_tasks')",
+          "actions": {
+            "Create_task": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "tasks",
+                  "item/subject": "@{items('Create_each_task')?['subject']} - @{outputs('Get_opportunity')?['body/parentaccountid/name']}",
+                  "item/scheduledend": "@addDays(utcNow(), items('Create_each_task')?['days'])",
+                  "item/regardingobjectid_opportunity_task@odata.bind": "/opportunities(@{triggerOutputs()?['body/opportunityid']})",
+                  "item/ownerid@odata.bind": "/systemusers(@{outputs('Get_opportunity')?['body/_ownerid_value']})"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          }
+        }
+      },
+      "outputs": {}
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

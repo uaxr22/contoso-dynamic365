@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Dataverse plug-in assembly. Plug-ins run in the .NET Framework 4.6.2 sandbox,
+    so the assembly must target net462 and be strong-name signed.
+    Generate the key once with:  sn -k Contoso.L2R.snk   (or `pac plugin init` creates one)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>Contoso.L2R.Plugins</AssemblyName>
+    <RootNamespace>Contoso.L2R</RootNamespace>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>Contoso.L2R.snk</AssemblyOriginatorKeyFile>
+    <Version>1.0.0.0</Version>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reference assemblies so the project builds on Linux/macOS CI agents too -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.*" />
+    <PackageReference Include="Microsoft.CrmSdk.Workflow" Version="9.0.2.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Activities" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.ServiceModel" />
+  </ItemGroup>
+
+</Project>

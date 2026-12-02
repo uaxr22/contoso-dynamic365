@@ -1,0 +1,109 @@
+{
+  "publisherPrefix": "ctso",
+  "solution": "ContosoL2R",
+  "languageCode": 1033,
+  "globalChoices": [
+    {
+      "name": "ctso_engagementtype", "displayName": "Engagement type",
+      "options": [
+        [100000000, "Email Click"], [100000001, "Content Download"], [100000002, "Webinar Attended"],
+        [100000003, "Pricing Page Visit"], [100000004, "Demo Request"], [100000005, "Event Attended"],
+        [100000006, "Unsubscribed"], [100000007, "Score Adjustment"]
+      ]
+    },
+    {
+      "name": "ctso_handoffstatus", "displayName": "Handoff status",
+      "options": [[100000000, "Pending"], [100000001, "Accepted"], [100000002, "Rejected"], [100000003, "Escalated"], [100000004, "Converted"]]
+    },
+    {
+      "name": "ctso_lifecyclestage", "displayName": "Lifecycle stage",
+      "options": [[100000000, "Nurture"], [100000001, "MQL"], [100000002, "SAL"], [100000003, "SQL"], [100000004, "Recycled"]]
+    },
+    {
+      "name": "ctso_leadgrade", "displayName": "Lead grade",
+      "options": [[100000000, "A"], [100000001, "B"], [100000002, "C"], [100000003, "D"]]
+    },
+    {
+      "name": "ctso_rejectionreason", "displayName": "Handoff rejection reason",
+      "options": [[100000000, "Not a fit"], [100000001, "Bad timing"], [100000002, "No contact made"], [100000003, "Duplicate"], [100000004, "Competitor"]]
+    }
+  ],
+  "tables": [
+    {
+      "schemaName": "ctso_EngagementActivity", "displayName": "Engagement Activity", "pluralName": "Engagement Activities",
+      "description": "One scored marketing or sales interaction.", "ownership": "OrganizationOwned",
+      "primaryName": { "schemaName": "ctso_Name", "displayName": "Name", "maxLength": 200 },
+      "columns": [
+        { "type": "choice", "schemaName": "ctso_ActivityType", "displayName": "Activity type", "choice": "ctso_engagementtype", "required": true },
+        { "type": "datetime", "schemaName": "ctso_OccurredOn", "displayName": "Occurred on" },
+        { "type": "integer", "schemaName": "ctso_Points", "displayName": "Points", "min": -1000, "max": 1000 },
+        { "type": "string", "schemaName": "ctso_Source", "displayName": "Source", "maxLength": 200 },
+        { "type": "string", "schemaName": "ctso_ExternalKey", "displayName": "External key", "maxLength": 300 }
+      ],
+      "keys": [{ "schemaName": "ctso_ExternalKey_Key", "displayName": "External key", "attributes": ["ctso_externalkey"] }]
+    },
+    {
+      "schemaName": "ctso_ScoringRule", "displayName": "Scoring Rule", "pluralName": "Scoring Rules",
+      "description": "Points awarded per engagement type.", "ownership": "OrganizationOwned",
+      "primaryName": { "schemaName": "ctso_Name", "displayName": "Name", "maxLength": 100 },
+      "columns": [
+        { "type": "choice", "schemaName": "ctso_ActivityType", "displayName": "Activity type", "choice": "ctso_engagementtype", "required": true },
+        { "type": "integer", "schemaName": "ctso_Points", "displayName": "Points", "min": -100, "max": 100, "required": true },
+        { "type": "boolean", "schemaName": "ctso_IsActive", "displayName": "Active", "default": true },
+        { "type": "datetime", "schemaName": "ctso_ValidFrom", "displayName": "Valid from", "dateOnly": true },
+        { "type": "datetime", "schemaName": "ctso_ValidTo", "displayName": "Valid to", "dateOnly": true }
+      ]
+    },
+    {
+      "schemaName": "ctso_SalesHandoff", "displayName": "Sales Handoff", "pluralName": "Sales Handoffs",
+      "description": "An MQL handed from marketing to sales, with SLA tracking.", "ownership": "UserOwned",
+      "primaryName": { "schemaName": "ctso_Name", "displayName": "Name", "maxLength": 200 },
+      "columns": [
+        { "type": "choice", "schemaName": "ctso_Status", "displayName": "Status", "choice": "ctso_handoffstatus", "required": true },
+        { "type": "datetime", "schemaName": "ctso_SlaDueOn", "displayName": "SLA due on" },
+        { "type": "datetime", "schemaName": "ctso_AcceptedOn", "displayName": "Accepted on" },
+        { "type": "choice", "schemaName": "ctso_RejectionReason", "displayName": "Rejection reason", "choice": "ctso_rejectionreason" },
+        { "type": "memo", "schemaName": "ctso_RejectionNotes", "displayName": "Rejection notes", "maxLength": 2000 },
+        { "type": "integer", "schemaName": "ctso_ScoreAtHandoff", "displayName": "Score at handoff", "min": 0, "max": 1000 },
+        { "type": "boolean", "schemaName": "ctso_Escalated", "displayName": "Escalated", "default": false }
+      ]
+    }
+  ],
+  "extendColumns": [
+    { "table": "lead", "type": "integer", "schemaName": "ctso_EngagementScore", "displayName": "Engagement score", "min": 0, "max": 1000, "secured": true },
+    { "table": "lead", "type": "choice", "schemaName": "ctso_LeadGrade", "displayName": "Lead grade", "choice": "ctso_leadgrade", "secured": true },
+    { "table": "lead", "type": "choice", "schemaName": "ctso_LifecycleStage", "displayName": "Lifecycle stage", "choice": "ctso_lifecyclestage" },
+    { "table": "lead", "type": "datetime", "schemaName": "ctso_MqlDate", "displayName": "MQL date" },
+    { "table": "lead", "type": "datetime", "schemaName": "ctso_LastEngagedOn", "displayName": "Last engaged on" },
+    { "table": "lead", "type": "string", "schemaName": "ctso_OriginatingJourney", "displayName": "Originating journey", "maxLength": 200 },
+    { "table": "opportunity", "type": "string", "schemaName": "ctso_OriginatingJourney", "displayName": "Originating journey", "maxLength": 200 },
+    { "table": "opportunity", "type": "integer", "schemaName": "ctso_ScoreAtConversion", "displayName": "Score at conversion", "min": 0, "max": 1000 }
+  ],
+  "relationships": [
+    { "schemaName": "ctso_lead_engagementactivity", "referenced": "lead", "referencing": "ctso_engagementactivity", "lookup": "ctso_LeadId", "lookupDisplayName": "Lead", "delete": "Restrict" },
+    { "schemaName": "ctso_contact_engagementactivity", "referenced": "contact", "referencing": "ctso_engagementactivity", "lookup": "ctso_ContactId", "lookupDisplayName": "Contact", "delete": "Restrict" },
+    { "schemaName": "ctso_scoringrule_engagementactivity", "referenced": "ctso_scoringrule", "referencing": "ctso_engagementactivity", "lookup": "ctso_ScoringRuleId", "lookupDisplayName": "Scoring rule", "delete": "RemoveLink" },
+    { "schemaName": "ctso_lead_saleshandoff", "referenced": "lead", "referencing": "ctso_saleshandoff", "lookup": "ctso_LeadId", "lookupDisplayName": "Lead", "delete": "Restrict" },
+    { "schemaName": "ctso_saleshandoff_opportunity", "referenced": "ctso_saleshandoff", "referencing": "opportunity", "lookup": "ctso_SalesHandoffId", "lookupDisplayName": "Sales handoff", "delete": "RemoveLink" }
+  ],
+  "environmentVariables": [
+    { "schemaName": "ctso_MqlThreshold", "displayName": "MQL threshold", "type": "Number", "default": "60" },
+    { "schemaName": "ctso_HandoffSlaHours", "displayName": "Handoff SLA (business hours)", "type": "Number", "default": "8" },
+    { "schemaName": "ctso_ScoreWindowDays", "displayName": "Score window (days)", "type": "Number", "default": "90" },
+    { "schemaName": "ctso_BusinessTimeZone", "displayName": "Business time zone (Windows id)", "type": "String", "default": "GMT Standard Time" },
+    { "schemaName": "ctso_BusinessHolidays", "displayName": "Business holidays (yyyy-MM-dd, comma separated)", "type": "String", "default": "2026-12-25,2026-12-28" },
+    { "schemaName": "ctso_TriggerLeadRecycled", "displayName": "Journey trigger action: Lead recycled", "type": "String", "default": "" },
+    { "schemaName": "ctso_SalesEscalationTeamId", "displayName": "Sales escalation team id", "type": "String", "default": "" },
+    { "schemaName": "ctso_EscalationTeamsGroupId", "displayName": "Escalation Teams group id", "type": "String", "default": "" },
+    { "schemaName": "ctso_EscalationTeamsChannelId", "displayName": "Escalation Teams channel id", "type": "String", "default": "" }
+  ],
+  "scoringRules": [
+    ["Email click", 100000000, 5],
+    ["Content download", 100000001, 10],
+    ["Webinar attended", 100000002, 20],
+    ["Pricing page visit", 100000003, 15],
+    ["Demo request", 100000004, 40],
+    ["Event attended", 100000005, 25],
+    ["Unsubscribed", 100000006, -30]
+  ]
+}

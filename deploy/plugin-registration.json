@@ -1,0 +1,81 @@
+{
+  "assembly": "Contoso.L2R.Plugins",
+  "steps": [
+    {
+      "type": "Contoso.L2R.Plugins.ApplyScoringRulePlugin",
+      "message": "Create", "entity": "ctso_engagementactivity", "stage": 20, "mode": "Sync", "rank": 1
+    },
+    {
+      "type": "Contoso.L2R.Plugins.RollupLeadScorePlugin",
+      "message": "Create", "entity": "ctso_engagementactivity", "stage": 40, "mode": "Sync", "rank": 1,
+      "images": [{ "name": "PostImage", "type": "Post", "attributes": "ctso_leadid,ctso_points,ctso_occurredon" }]
+    },
+    {
+      "type": "Contoso.L2R.Plugins.RollupLeadScorePlugin",
+      "message": "Update", "entity": "ctso_engagementactivity", "stage": 40, "mode": "Sync", "rank": 1,
+      "filteringAttributes": "ctso_leadid,ctso_points,ctso_occurredon,statecode",
+      "images": [
+        { "name": "PreImage", "type": "Pre", "attributes": "ctso_leadid" },
+        { "name": "PostImage", "type": "Post", "attributes": "ctso_leadid,ctso_points,ctso_occurredon" }
+      ]
+    },
+    {
+      "type": "Contoso.L2R.Plugins.RollupLeadScorePlugin",
+      "message": "Delete", "entity": "ctso_engagementactivity", "stage": 40, "mode": "Sync", "rank": 1,
+      "images": [{ "name": "PreImage", "type": "Pre", "attributes": "ctso_leadid" }]
+    },
+    {
+      "type": "Contoso.L2R.Plugins.LeadQualificationGatePlugin",
+      "message": "QualifyLead", "entity": "lead", "stage": 10, "mode": "Sync", "rank": 1
+    },
+    {
+      "type": "Contoso.L2R.Plugins.OpportunityAttributionPlugin",
+      "message": "Create", "entity": "opportunity", "stage": 20, "mode": "Sync", "rank": 1
+    },
+    {
+      "type": "Contoso.L2R.Plugins.OpportunityAttributionPlugin",
+      "message": "Create", "entity": "opportunity", "stage": 40, "mode": "Sync", "rank": 1
+    },
+    {
+      "type": "Contoso.L2R.Plugins.HandoffStatusPlugin",
+      "message": "Update", "entity": "ctso_saleshandoff", "stage": 20, "mode": "Sync", "rank": 1,
+      "filteringAttributes": "ctso_status",
+      "images": [{ "name": "PreImage", "type": "Pre", "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason" }]
+    },
+    {
+      "type": "Contoso.L2R.Plugins.HandoffStatusPlugin",
+      "message": "Update", "entity": "ctso_saleshandoff", "stage": 40, "mode": "Sync", "rank": 1,
+      "filteringAttributes": "ctso_status",
+      "images": [{ "name": "PreImage", "type": "Pre", "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason" }]
+    },
+    {
+      "type": "Contoso.L2R.Plugins.HandoffJourneyTriggerPlugin",
+      "message": "Update", "entity": "ctso_saleshandoff", "stage": 40, "mode": "Async", "rank": 1,
+      "filteringAttributes": "ctso_status",
+      "images": [{ "name": "PostImage", "type": "Post", "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason,ctso_scoreathandoff" }]
+    }
+  ],
+  "customApis": [
+    {
+      "uniqueName": "ctso_RecalculateLeadScore",
+      "displayName": "Recalculate lead score",
+      "pluginType": "Contoso.L2R.Plugins.RecalculateLeadScoreApi",
+      "bindingType": "Global",
+      "isFunction": false,
+      "executePrivilege": "prvWritectso_engagementactivity",
+      "request": [{ "uniqueName": "LeadId", "type": "Guid", "optional": false }],
+      "response": [
+        { "uniqueName": "NewScore", "type": "Integer" },
+        { "uniqueName": "PreviousScore", "type": "Integer" },
+        { "uniqueName": "BecameMql", "type": "Boolean" }
+      ]
+    }
+  ],
+  "workflowActivities": [
+    {
+      "type": "Contoso.L2R.Workflows.CalculateBusinessDueDateActivity",
+      "friendlyName": "Calculate business due date",
+      "group": "Contoso L2R"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "EnvironmentVariables": [
+    {
+      "SchemaName": "ctso_MqlThreshold",
+      "Value": "60"
+    },
+    {
+      "SchemaName": "ctso_HandoffSlaHours",
+      "Value": "8"
+    },
+    {
+      "SchemaName": "ctso_ScoreWindowDays",
+      "Value": "90"
+    },
+    {
+      "SchemaName": "ctso_BusinessTimeZone",
+      "Value": "GMT Standard Time"
+    },
+    {
+      "SchemaName": "ctso_BusinessHolidays",
+      "Value": "2026-12-25,2026-12-28"
+    },
+    {
+      "SchemaName": "ctso_TriggerLeadRecycled",
+      "Value": "<set for uat>"
+    },
+    {
+      "SchemaName": "ctso_SalesEscalationTeamId",
+      "Value": "<set for uat>"
+    },
+    {
+      "SchemaName": "ctso_EscalationTeamsGroupId",
+      "Value": "<set for uat>"
+    },
+    {
+      "SchemaName": "ctso_EscalationTeamsChannelId",
+      "Value": "<set for uat>"
+    }
+  ],
+  "ConnectionReferences": [
+    {
+      "LogicalName": "ctso_sharedcommondataserviceforapps_l2r",
+      "ConnectionId": "<uat Dataverse connection id>",
+      "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+    },
+    {
+      "LogicalName": "ctso_sharedteams_l2r",
+      "ConnectionId": "<uat Teams connection id>",
+      "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+    }
+  ],
+  "TriggerActions": {
+    "CustomerOnboardingStarted": "<msdynmkt_customeronboardingstarted_... from uat>",
+    "EngagementCaptured": "<msdynmkt_engagementcaptured_... from uat>"
+  }
+}

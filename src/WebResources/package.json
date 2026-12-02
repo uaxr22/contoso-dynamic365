@@ -1,0 +1,11 @@
+{
+  "name": "contoso-l2r-webresources",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Form scripts for the Contoso Lead-to-Revenue solution (Dynamics 365 Sales)",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "lint": "node --check scripts/shared.js && node --check scripts/lead.form.js && node --check scripts/saleshandoff.form.js && node --check scripts/opportunity.form.js"
+  },
+  "engines": { "node": ">=18" }
+}

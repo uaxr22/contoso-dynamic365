@@ -1,0 +1,86 @@
+# Customer Insights – Journeys build specification
+
+Real-time journeys, segments and triggers are configured in the Customer Insights – Journeys app.
+This file is the build sheet: a marketer or consultant follows it to configure each environment, and
+it is the reference for test scripts. Names here are the display names to use.
+
+## 1. Consent and compliance (set once)
+
+- Compliance profile: **Contoso – Default**, purposes **Commercial** (opt-in, double opt-in for EU) and **Transactional**.
+- Topics: *Product news*, *Events & webinars*, *Customer onboarding*.
+- Brand profile: **Contoso**, from-address `hello@contoso.com`, reply-to the record owner where noted.
+- Frequency cap: 3 commercial emails per contact per 7 days. Quiet hours: 20:00–08:00 recipient time.
+
+## 2. Triggers
+
+| Trigger | Type | Audience | Attributes (exact names) | Raised by |
+|---|---|---|---|---|
+| Lead created | Dataverse – Lead, Create | Lead | — | Platform |
+| Sales handoff created | Dataverse – Sales Handoff, Create | Lead (via ctso_leadid) | ctso_sladueon, ownerid | RollupLeadScorePlugin |
+| Lead recycled | Custom | Lead | rejectionreason (Text), scoreathandoff (Whole number) | HandoffJourneyTriggerPlugin (C#) |
+| Customer onboarding started | Custom | Contact | opportunityname (Text), dealvalue (Decimal) | Opportunity-won flow |
+| Engagement captured | Custom | Contact | activitytype (Text), sourcejourney (Text) | *Activate a trigger* tile in J1/J4 |
+
+After marking each custom trigger **Ready to use**, open **Go to code snippet** and copy the
+generated action name (`msdynmkt_<name>_<suffix>`):
+
+- *Lead recycled* → environment variable `ctso_TriggerLeadRecycled`
+- *Customer onboarding started* → reselect in flow *Opportunity won: start onboarding*
+- *Engagement captured* → reselect in flow *Capture journey engagement*
+
+If the snippet shows different parameter names for the custom attributes, update
+`HandoffJourneyTriggerPlugin` and the two flows to match.
+
+## 3. Segments
+
+| Id | Name | Audience | Definition |
+|---|---|---|---|
+| SEG-01 | Nurture leads | Lead | Status = Open AND Lifecycle stage = Nurture AND Email is not empty |
+| SEG-02 | Engaged prospects | Contact | Contact → Lead (Parent contact): Engagement score ≥ 30 AND NOT (Contact → Account → Opportunity: Status = Won) AND Account.Industry in {Manufacturing, Retail, Financial Services} |
+| SEG-03 | New customers (90 days) | Contact | Contact → Account → Opportunity: Status = Won AND Actual close date in last 90 days |
+
+## 4. Journeys
+
+### J1 Welcome & nurture
+- **Start:** trigger *Lead created*. Repeat: once per lead.
+- **Exit:** trigger *Sales handoff created* (exit when activated).
+- Steps:
+  1. Email *Welcome to Contoso* (Commercial, topic Product news), A/B test on subject.
+  2. Wait 3 days.
+  3. Condition: *Email link clicked* on step 1 within 3 days.
+     - Yes → *Activate trigger: Engagement captured* (activitytype = "Email Click", sourcejourney = "J1") → Email *Customer stories*.
+     - No → Email *5-minute product tour*.
+  4. Wait 7 days → Email *Upcoming webinar* (topic Events & webinars).
+- **Goal:** 25% of entrants reach *Sales handoff created* within 60 days.
+
+### J2 MQL fast-track
+- **Start:** trigger *Sales handoff created*.
+- Steps: Email *A specialist will be in touch* (Transactional, sender = handoff owner) → if SMS consent, SMS reminder after 4 h → Wait until `ctso_sladueon` → Condition on handoff status: still Pending → Email *Book a time that suits you* with owner's booking link.
+- **Exit:** when the lead's handoff status ≠ Pending.
+
+### J3 Recycle & re-engage
+- **Start:** trigger *Lead recycled*.
+- Branch on `rejectionreason`:
+  - *Bad timing* → wait 90 days → Email *Is now a better time?*
+  - *Not a fit* → add to newsletter only (no further steps).
+  - *No contact made* → Email from marketing alias with alternate CTA (webinar) → after 5 days SMS if consent.
+  - Otherwise → J1 content track B.
+- **Goal:** new *Sales handoff created* within 120 days.
+
+### J4 Webinar programme
+- **Start:** segment SEG-02, repeating monthly; event = current month's webinar.
+- Steps: Event invitation → reminder 1 day before → after event, condition *Checked in*:
+  - Yes → *Activate trigger: Engagement captured* (activitytype = "Webinar Attended", sourcejourney = "J4") → Email recording + *Talk to an expert* CTA.
+  - No → Email recording.
+
+### J5 Customer onboarding
+- **Start:** trigger *Customer onboarding started*. Audience Contact.
+- Steps: Day 0 *Welcome aboard* (Transactional) → Day 3 *Set-up guide* → Day 14 Customer Voice survey → Day 30 condition on CSAT ≥ 4: Yes → referral ask; No → create task for account owner (via *Activate trigger* + flow, optional).
+
+## 5. Test checklist per environment
+
+- [ ] Create a lead → enters J1 within 5 minutes.
+- [ ] Create Engagement Activities (Demo Request 40 + Webinar 20) on the lead → score 60, grade B, stage MQL, handoff created, lead exits J1, enters J2.
+- [ ] Reject the handoff with *Bad timing* → stage Recycled, score 30, J3 entered on the 90-day branch.
+- [ ] Re-score to MQL, accept, fill BANT, qualify → opportunity has journey + score; handoff Converted.
+- [ ] Close as won → contact enters J5; 3 onboarding tasks created for the owner.

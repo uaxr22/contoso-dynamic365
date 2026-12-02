@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+out/
+test-results/
+*.trx
+assembly-info.json
+
+# Strong-name key: keep it in the PLUGIN_SNK_BASE64 secret, never in git
+*.snk
+
+# Node
+node_modules/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+
+# Local deployment settings with real secrets or ids
+deploy/settings/*.local.json

@@ -1,0 +1,149 @@
+{
+  "name": "Contoso L2R - Nightly score decay",
+  "description": "Every night, find leads whose engagement activities just left the rolling scoring window and call the ctso_RecalculateLeadScore Custom API for each, so stale engagement stops counting.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ctso_sharedcommondataserviceforapps_l2r"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Score window days (ctso_ScoreWindowDays)": {
+          "defaultValue": "90",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ctso_ScoreWindowDays"
+          }
+        }
+      },
+      "triggers": {
+        "Every_night_at_02_00": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "GMT Standard Time",
+            "schedule": {
+              "hours": [
+                "2"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Window_days": {
+          "type": "Compose",
+          "runAfter": {},
+          "inputs": "@int(parameters('Score window days (ctso_ScoreWindowDays)'))"
+        },
+        "List_expired_activities": {
+          "description": "Activities that crossed the window boundary in the last 24 hours (+1 day overlap for missed runs).",
+          "type": "OpenApiConnection",
+          "runAfter": {
+            "Window_days": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "ctso_engagementactivities",
+              "$select": "_ctso_leadid_value",
+              "$filter": "_ctso_leadid_value ne null and ctso_points ne 0 and ctso_occurredon ge @{addDays(utcNow(), sub(-2, outputs('Window_days')))} and ctso_occurredon lt @{addDays(utcNow(), mul(-1, outputs('Window_days')))}"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Select_lead_ids": {
+          "type": "Select",
+          "runAfter": {
+            "List_expired_activities": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "from": "@outputs('List_expired_activities')?['body/value']",
+            "select": "@item()?['_ctso_leadid_value']"
+          }
+        },
+        "Distinct_lead_ids": {
+          "type": "Compose",
+          "runAfter": {
+            "Select_lead_ids": [
+              "Succeeded"
+            ]
+          },
+          "inputs": "@union(body('Select_lead_ids'), body('Select_lead_ids'))"
+        },
+        "Recalculate_each_lead": {
+          "type": "Foreach",
+          "runAfter": {
+            "Distinct_lead_ids": [
+              "Succeeded"
+            ]
+          },
+          "foreach": "@outputs('Distinct_lead_ids')",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 10
+            }
+          },
+          "actions": {
+            "Recalculate_lead_score": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "actionName": "ctso_RecalculateLeadScore",
+                  "item/LeadId": "@items('Recalculate_each_lead')"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "retryPolicy": {
+                "type": "exponential",
+                "count": 3,
+                "interval": "PT20S"
+              }
+            }
+          }
+        }
+      },
+      "outputs": {}
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

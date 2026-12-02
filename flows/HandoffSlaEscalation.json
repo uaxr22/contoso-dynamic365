@@ -1,0 +1,147 @@
+{
+  "name": "Contoso L2R - Handoff SLA escalation",
+  "description": "When a Sales Handoff is created, wait until its SLA due date. If it is still Pending, mark it Escalated, reassign it to the owner's manager (or the escalation team) and alert the sales channel in Teams.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "ctso_sharedcommondataserviceforapps_l2r" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "ctso_sharedteams_l2r" },
+        "api": { "name": "shared_teams" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" },
+        "Sales escalation team (ctso_SalesEscalationTeamId)": {
+          "defaultValue": "", "type": "String", "metadata": { "schemaName": "ctso_SalesEscalationTeamId" }
+        },
+        "Escalation Teams group (ctso_EscalationTeamsGroupId)": {
+          "defaultValue": "", "type": "String", "metadata": { "schemaName": "ctso_EscalationTeamsGroupId" }
+        },
+        "Escalation Teams channel (ctso_EscalationTeamsChannelId)": {
+          "defaultValue": "", "type": "String", "metadata": { "schemaName": "ctso_EscalationTeamsChannelId" }
+        }
+      },
+      "triggers": {
+        "When_a_sales_handoff_is_added": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "ctso_saleshandoff",
+              "subscriptionRequest/scope": 4
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Wait_until_SLA_due": {
+          "type": "Wait",
+          "runAfter": {},
+          "inputs": { "until": { "timestamp": "@triggerOutputs()?['body/ctso_sladueon']" } }
+        },
+        "Get_handoff_now": {
+          "type": "OpenApiConnection",
+          "runAfter": { "Wait_until_SLA_due": ["Succeeded"] },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "ctso_saleshandoffs",
+              "recordId": "@triggerOutputs()?['body/ctso_saleshandoffid']",
+              "$select": "ctso_status,ctso_name,_ownerid_value,_ctso_leadid_value,ctso_scoreathandoff",
+              "$expand": "ctso_leadid($select=fullname,companyname)"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "If_still_pending": {
+          "type": "If",
+          "runAfter": { "Get_handoff_now": ["Succeeded"] },
+          "expression": { "equals": ["@outputs('Get_handoff_now')?['body/ctso_status']", 100000000] },
+          "actions": {
+            "Get_owner": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@outputs('Get_handoff_now')?['body/_ownerid_value']",
+                  "$select": "fullname,_parentsystemuserid_value"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Compose_new_owner": {
+              "type": "Compose",
+              "runAfter": { "Get_owner": ["Succeeded", "Failed"] },
+              "inputs": "@if(empty(outputs('Get_owner')?['body/_parentsystemuserid_value']), concat('/teams(', parameters('Sales escalation team (ctso_SalesEscalationTeamId)'), ')'), concat('/systemusers(', outputs('Get_owner')?['body/_parentsystemuserid_value'], ')'))"
+            },
+            "Escalate_handoff": {
+              "type": "OpenApiConnection",
+              "runAfter": { "Compose_new_owner": ["Succeeded"] },
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ctso_saleshandoffs",
+                  "recordId": "@triggerOutputs()?['body/ctso_saleshandoffid']",
+                  "item/ctso_status": 100000003,
+                  "item/ctso_escalated": true,
+                  "item/ownerid@odata.bind": "@outputs('Compose_new_owner')"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Post_escalation_in_Teams": {
+              "type": "OpenApiConnection",
+              "runAfter": { "Escalate_handoff": ["Succeeded"] },
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('Escalation Teams group (ctso_EscalationTeamsGroupId)')",
+                  "body/recipient/channelId": "@parameters('Escalation Teams channel (ctso_EscalationTeamsChannelId)')",
+                  "body/messageBody": "<p><strong>SLA breached:</strong> @{outputs('Get_handoff_now')?['body/ctso_leadid/fullname']} (@{outputs('Get_handoff_now')?['body/ctso_leadid/companyname']}), score @{outputs('Get_handoff_now')?['body/ctso_scoreathandoff']}, was not accepted by @{outputs('Get_owner')?['body/fullname']} in time. It has been escalated.</p>"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "else": { "actions": {} }
+        }
+      },
+      "outputs": {}
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}
