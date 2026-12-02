@@ -142,4 +142,18 @@ namespace Contoso.L2R.Tests
             Assert.Equal(new DateTime(2026, 12, 2, 9, 0, 0), cal.AddBusinessHours(start, 1)); // 10:00 local = 09:00 UTC
         }
     }
+
+    public class EscalationRulesTests
+    {
+        [Fact]
+        public void Manager_wins_then_team_then_current_owner()
+        {
+            var m = Guid.NewGuid();
+            var t = Guid.NewGuid();
+            Assert.Equal(EscalationRules.OwnerChoice.Manager, EscalationRules.ChooseOwner(m, t));
+            Assert.Equal(EscalationRules.OwnerChoice.EscalationTeam, EscalationRules.ChooseOwner(null, t));
+            Assert.Equal(EscalationRules.OwnerChoice.CurrentOwner, EscalationRules.ChooseOwner(null, null));
+            Assert.Equal(EscalationRules.OwnerChoice.CurrentOwner, EscalationRules.ChooseOwner(Guid.Empty, Guid.Empty));
+        }
+    }
 }

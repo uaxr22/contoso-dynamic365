@@ -92,6 +92,7 @@ namespace Contoso.L2R.Common
             public const string BusinessTimeZone = "ctso_BusinessTimeZone";
             public const string BusinessHolidays = "ctso_BusinessHolidays";
             public const string TriggerLeadRecycled = "ctso_TriggerLeadRecycled";
+            public const string SalesEscalationTeamId = "ctso_SalesEscalationTeamId";
         }
     }
 

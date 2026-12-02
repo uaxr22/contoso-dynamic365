@@ -1,6 +1,6 @@
 {
   "name": "Contoso L2R - Handoff SLA escalation",
-  "description": "When a Sales Handoff is created, wait until its SLA due date. If it is still Pending, mark it Escalated, reassign it to the owner's manager (or the escalation team) and create a high-priority follow-up task for the new owner.",
+  "description": "When a Sales Handoff is created, wait until its SLA due date, then call the ctso_EscalateHandoff Custom API, which escalates, reassigns and creates a follow-up task if the handoff is still pending.",
   "properties": {
     "connectionReferences": {
       "shared_commondataserviceforapps": {
@@ -24,13 +24,6 @@
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
-        },
-        "Sales escalation team (ctso_SalesEscalationTeamId)": {
-          "defaultValue": "",
-          "type": "String",
-          "metadata": {
-            "schemaName": "ctso_SalesEscalationTeamId"
-          }
         }
       },
       "triggers": {
@@ -61,7 +54,7 @@
             }
           }
         },
-        "Get_handoff_now": {
+        "Escalate_if_still_pending": {
           "type": "OpenApiConnection",
           "runAfter": {
             "Wait_until_SLA_due": [
@@ -71,110 +64,19 @@
           "inputs": {
             "host": {
               "connectionName": "shared_commondataserviceforapps",
-              "operationId": "GetItem",
+              "operationId": "PerformUnboundAction",
               "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
             },
             "parameters": {
-              "entityName": "ctso_saleshandoffs",
-              "recordId": "@triggerOutputs()?['body/ctso_saleshandoffid']",
-              "$select": "ctso_status,ctso_name,_ownerid_value,_ctso_leadid_value,ctso_scoreathandoff",
-              "$expand": "ctso_leadid($select=fullname,companyname)"
+              "actionName": "ctso_EscalateHandoff",
+              "item/HandoffId": "@triggerOutputs()?['body/ctso_saleshandoffid']"
             },
             "authentication": "@parameters('$authentication')"
-          }
-        },
-        "If_still_pending": {
-          "type": "If",
-          "runAfter": {
-            "Get_handoff_now": [
-              "Succeeded"
-            ]
           },
-          "expression": {
-            "equals": [
-              "@outputs('Get_handoff_now')?['body/ctso_status']",
-              100000000
-            ]
-          },
-          "actions": {
-            "Get_owner": {
-              "type": "OpenApiConnection",
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "GetItem",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "systemusers",
-                  "recordId": "@outputs('Get_handoff_now')?['body/_ownerid_value']",
-                  "$select": "fullname,_parentsystemuserid_value"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Compose_new_owner": {
-              "type": "Compose",
-              "runAfter": {
-                "Get_owner": [
-                  "Succeeded",
-                  "Failed"
-                ]
-              },
-              "inputs": "@if(not(empty(outputs('Get_owner')?['body/_parentsystemuserid_value'])), concat('/systemusers(', outputs('Get_owner')?['body/_parentsystemuserid_value'], ')'), if(not(empty(parameters('Sales escalation team (ctso_SalesEscalationTeamId)'))), concat('/teams(', parameters('Sales escalation team (ctso_SalesEscalationTeamId)'), ')'), concat('/systemusers(', outputs('Get_handoff_now')?['body/_ownerid_value'], ')')))",
-              "description": "Manager of the current owner; else the escalation team; else keep the current owner."
-            },
-            "Escalate_handoff": {
-              "type": "OpenApiConnection",
-              "runAfter": {
-                "Compose_new_owner": [
-                  "Succeeded"
-                ]
-              },
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "UpdateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "ctso_saleshandoffs",
-                  "recordId": "@triggerOutputs()?['body/ctso_saleshandoffid']",
-                  "item/ctso_status": 100000003,
-                  "item/ctso_escalated": true,
-                  "item/ownerid@odata.bind": "@outputs('Compose_new_owner')"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            },
-            "Create_escalation_task": {
-              "type": "OpenApiConnection",
-              "runAfter": {
-                "Escalate_handoff": [
-                  "Succeeded"
-                ]
-              },
-              "inputs": {
-                "host": {
-                  "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "CreateRecord",
-                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
-                },
-                "parameters": {
-                  "entityName": "tasks",
-                  "item/subject": "SLA breached: follow up @{outputs('Get_handoff_now')?['body/ctso_leadid/fullname']} (@{outputs('Get_handoff_now')?['body/ctso_leadid/companyname']})",
-                  "item/description": "The marketing handoff '@{outputs('Get_handoff_now')?['body/ctso_name']}' (score @{outputs('Get_handoff_now')?['body/ctso_scoreathandoff']}) was not accepted by @{outputs('Get_owner')?['body/fullname']} before its SLA. It has been escalated to you.",
-                  "item/prioritycode": 2,
-                  "item/scheduledend": "@utcNow()",
-                  "item/regardingobjectid_lead_task@odata.bind": "/leads(@{outputs('Get_handoff_now')?['body/_ctso_leadid_value']})",
-                  "item/ownerid@odata.bind": "@outputs('Compose_new_owner')"
-                },
-                "authentication": "@parameters('$authentication')"
-              }
-            }
-          },
-          "else": {
-            "actions": {}
+          "retryPolicy": {
+            "type": "exponential",
+            "count": 3,
+            "interval": "PT1M"
           }
         }
       },

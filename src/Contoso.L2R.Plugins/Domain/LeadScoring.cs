@@ -146,4 +146,17 @@ namespace Contoso.L2R.Domain
             return problems;
         }
     }
+
+    /// <summary>Who takes over an escalated handoff.</summary>
+    public static class EscalationRules
+    {
+        public enum OwnerChoice { Manager, EscalationTeam, CurrentOwner }
+
+        public static OwnerChoice ChooseOwner(Guid? managerId, Guid? escalationTeamId)
+        {
+            if (managerId.HasValue && managerId.Value != Guid.Empty) return OwnerChoice.Manager;
+            if (escalationTeamId.HasValue && escalationTeamId.Value != Guid.Empty) return OwnerChoice.EscalationTeam;
+            return OwnerChoice.CurrentOwner;
+        }
+    }
 }

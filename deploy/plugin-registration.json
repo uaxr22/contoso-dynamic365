@@ -167,6 +167,35 @@
         }
       ],
       "description": "Recalculates a lead's engagement score from its Engagement Activity ledger and applies grade, lifecycle stage and MQL handoff."
+    },
+    {
+      "uniqueName": "ctso_EscalateHandoff",
+      "displayName": "Escalate sales handoff",
+      "description": "Escalates a sales handoff whose SLA has expired: marks it Escalated, reassigns it and creates a follow-up task.",
+      "pluginType": "Contoso.L2R.Plugins.EscalateHandoffApi",
+      "bindingType": "Global",
+      "isFunction": false,
+      "executePrivilege": "prvWritectso_SalesHandoff",
+      "request": [
+        {
+          "uniqueName": "HandoffId",
+          "type": "Guid",
+          "optional": false,
+          "description": "Id of the sales handoff to escalate"
+        }
+      ],
+      "response": [
+        {
+          "uniqueName": "Escalated",
+          "type": "Boolean",
+          "description": "True when the handoff was still pending and has been escalated"
+        },
+        {
+          "uniqueName": "NewOwnerId",
+          "type": "Guid",
+          "description": "Id of the user or team that now owns the handoff"
+        }
+      ]
     }
   ],
   "workflowActivities": [

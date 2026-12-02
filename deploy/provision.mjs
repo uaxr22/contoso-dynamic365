@@ -201,7 +201,8 @@ export const PLUGIN_TYPES = [
   "Contoso.L2R.Plugins.OpportunityAttributionPlugin",
   "Contoso.L2R.Plugins.HandoffStatusPlugin",
   "Contoso.L2R.Plugins.HandoffJourneyTriggerPlugin",
-  "Contoso.L2R.Plugins.RecalculateLeadScoreApi"
+  "Contoso.L2R.Plugins.RecalculateLeadScoreApi",
+  "Contoso.L2R.Plugins.EscalateHandoffApi"
 ];
 
 export function pluginAssemblyPayload(info, contentBase64) {

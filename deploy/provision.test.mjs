@@ -65,7 +65,7 @@ test("environment variables referenced by C# exist in schema.json", () => {
 test("plug-in steps are valid and reference real classes", () => {
   const src = (f) => readFileSync(new URL(`../src/Contoso.L2R.Plugins/Plugins/${f}`, import.meta.url), "utf8");
   const all = ["ApplyScoringRulePlugin.cs", "RollupLeadScorePlugin.cs", "LeadQualificationGatePlugin.cs",
-    "OpportunityAttributionPlugin.cs", "HandoffStatusPlugin.cs", "RecalculateLeadScoreApi.cs"].map(src).join("\n");
+    "OpportunityAttributionPlugin.cs", "HandoffStatusPlugin.cs", "RecalculateLeadScoreApi.cs", "EscalateHandoffApi.cs"].map(src).join("\n");
   for (const s of reg.steps) {
     const p = stepPayload(s, ids);
     assert.ok([0, 1].includes(p.mode));
@@ -85,7 +85,7 @@ test("async steps must be post-operation", () => {
 });
 
 test("custom API payload matches the plug-in contract", () => {
-  const p = customApiPayload(reg.customApis[0], "p");
+  const p = customApiPayload(reg.customApis.find((a) => a.uniqueName === "ctso_RecalculateLeadScore"), "p");
   assert.equal(p.uniquename, "ctso_RecalculateLeadScore");
   assert.equal(p.bindingtype, 0);
   assert.deepEqual(p.CustomAPIRequestParameters.map((r) => [r.uniquename, r.type]), [["LeadId", 12]]);
