@@ -133,7 +133,8 @@ namespace Contoso.L2R.Plugins
                 new System.Collections.Generic.Dictionary<string, object>
                 {
                     { "msdynmkt_rejectionreason", reasonLabel },
-                    { "msdynmkt_scoreathandoff", post.GetAttributeValue<int?>(Schema.SalesHandoff.ScoreAtHandoff) ?? 0 }
+                    // Customer Insights "Number" attributes are Decimal parameters.
+                    { "msdynmkt_scoreathandoff", (decimal)(post.GetAttributeValue<int?>(Schema.SalesHandoff.ScoreAtHandoff) ?? 0) }
                 });
 
             context.Trace("Fired {0} for lead {1}.", triggerName, lead.Id);

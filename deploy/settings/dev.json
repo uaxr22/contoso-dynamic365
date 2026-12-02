@@ -22,7 +22,7 @@
     },
     {
       "SchemaName": "ctso_TriggerLeadRecycled",
-      "Value": "<set for dev>"
+      "Value": "msdynmkt_leadrecycled_194639444"
     },
     {
       "SchemaName": "ctso_SalesEscalationTeamId",
@@ -45,7 +45,7 @@
     }
   ],
   "TriggerActions": {
-    "CustomerOnboardingStarted": "<msdynmkt_customeronboardingstarted_... from dev>",
-    "EngagementCaptured": "<msdynmkt_engagementcaptured_... from dev>"
+    "CustomerOnboardingStarted": "msdynmkt_customeronboardingstarted_194913080",
+    "EngagementCaptured": "msdynmkt_engagementcaptured_195036591"
   }
 }
