@@ -51,7 +51,7 @@ export function subgridSectionXml(formKey, name, title, grid) {
   const params = `<parameters><RecordsPerPage>5</RecordsPerPage><AutoExpand>Fixed</AutoExpand><EnableQuickFind>false</EnableQuickFind>` +
     `<EnableViewPicker>false</EnableViewPicker><EnableJumpBar>false</EnableJumpBar><ChartGridMode>Grid</ChartGridMode>` +
     `<TargetEntityType>${grid.entity}</TargetEntityType><RelationshipName>${grid.relationship}</RelationshipName>` +
-    `<ViewId>{${grid.viewId}}</ViewId><IsUserView>false</IsUserView><AllowFilterOff>false</AllowFilterOff></parameters>`;
+    `<ViewId>{${grid.viewId}}</ViewId><IsUserView>false</IsUserView></parameters>`;
   const cell = `<cell id="{${stableGuid(`${formKey}:cell:${grid.id}`)}}" colspan="2" rowspan="${span}" showlabel="true">${lbl(title)}` +
     `<control id="${grid.id}" classid="${CLASS.subgrid}" indicationOfSubgrid="true">${params}</control></cell>`;
   const rows = [`<row>${cell}</row>`, ...Array.from({ length: span - 1 }, () => "<row />")];
