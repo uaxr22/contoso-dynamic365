@@ -62,7 +62,7 @@
       "pluginType": "Contoso.L2R.Plugins.RecalculateLeadScoreApi",
       "bindingType": "Global",
       "isFunction": false,
-      "executePrivilege": "prvWritectso_engagementactivity",
+      "executePrivilege": "prvWritectso_EngagementActivity",
       "request": [{ "uniqueName": "LeadId", "type": "Guid", "optional": false }],
       "response": [
         { "uniqueName": "NewScore", "type": "Integer" },

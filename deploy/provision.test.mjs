@@ -152,3 +152,12 @@ test("every settings file covers every environment variable", () => {
     assert.deepEqual(s.EnvironmentVariables.map((v) => v.SchemaName).sort(), names, env);
   }
 });
+
+test("Custom API privileges use the table's schema-name casing", () => {
+  const schemaNames = new Set(schema.tables.map((t) => t.schemaName));
+  for (const api of reg.customApis) {
+    if (!api.executePrivilege) continue;
+    const m = api.executePrivilege.match(/^prv(?:Read|Write|Create|Delete|Append|AppendTo|Assign|Share)(.+)$/);
+    assert.ok(m && schemaNames.has(m[1]), `${api.executePrivilege} must end with a table SchemaName`);
+  }
+});

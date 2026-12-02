@@ -10,7 +10,7 @@ namespace Contoso.L2R.Plugins
     ///   Response: NewScore (Integer), PreviousScore (Integer), BecameMql (Boolean)
     /// Called by the lead form's "Recalculate score" button and by the nightly decay flow, which
     /// lets scores fall as old activities leave the rolling window.
-    /// Privilege: requires prvWritectso_engagementactivity (set on the Custom API record).
+    /// Privilege: requires prvWritectso_EngagementActivity (set on the Custom API record).
     /// </summary>
     public sealed class RecalculateLeadScoreApi : PluginBase
     {
