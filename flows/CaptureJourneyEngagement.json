@@ -40,10 +40,7 @@
               "catalog": "msdynmkt_catalog",
               "category": "msdynmkt_custom",
               "subscriptionRequest/entityname": "none",
-              "subscriptionRequest/sdkmessagename": "msdynmkt_engagementcaptured_REPLACE_WITH_SUFFIX",
-              "sdkmessagename": "msdynmkt_engagementcaptured_REPLACE_WITH_SUFFIX",
-              "scope": 4,
-              "entityName": "none"
+              "subscriptionRequest/sdkmessagename": "msdynmkt_engagementcaptured_REPLACE_WITH_SUFFIX"
             },
             "authentication": "@parameters('$authentication')"
           }
