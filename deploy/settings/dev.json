@@ -26,7 +26,7 @@
     },
     {
       "SchemaName": "ctso_SalesEscalationTeamId",
-      "Value": "85fa3ecf-26da-f111-84e8-6045bd0bc5fa"
+      "Value": "<default team id of Marketing Trial>"
     },
     {
       "SchemaName": "ctso_EscalationTeamsGroupId",
@@ -40,7 +40,7 @@
   "ConnectionReferences": [
     {
       "LogicalName": "ctso_sharedcommondataserviceforapps_l2r",
-      "ConnectionId": "<bound in Power Automate by the connection owner: Contoso L2R - Dataverse (15b045cc386a456bb8099cbbeb503584)>",
+      "ConnectionId": "<bound in Power Automate by the connection owner>",
       "ConnectorId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
     }
   ],

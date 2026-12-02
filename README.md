@@ -87,7 +87,8 @@ Workflow: `.github/workflows/ci-cd.yml`.
 
 | GitHub environment | Dataverse | Status |
 |---|---|---|
-| `dev` | Sales Trial, `https://orgf22fa3a6.crm11.dynamics.com` | Configured (app user *Contoso-L2R-Deploy*, System Administrator) |
+| `dev` | Marketing Trial, `https://orgd2e17c14.crm11.dynamics.com` (Sales + Customer Insights – Journeys) | Configured (app user *Contoso-L2R-Deploy*, System Administrator) |
+| (previous dev) | Sales Trial, `https://orgf22fa3a6.crm11.dynamics.com` | Superseded; no journeys available there |
 | `test` | not yet created | `TEST_ENABLED` not set |
 | `prod` | not yet created | `PROD_ENABLED` not set |
 
