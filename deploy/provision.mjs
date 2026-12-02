@@ -251,7 +251,8 @@ export function resolveFlowPlaceholders(flowJson, triggerActions = {}) {
   let text = JSON.stringify(flowJson);
   const map = {
     "msdynmkt_customeronboardingstarted_REPLACE_WITH_SUFFIX": triggerActions.CustomerOnboardingStarted,
-    "msdynmkt_engagementcaptured_REPLACE_WITH_SUFFIX": triggerActions.EngagementCaptured
+    "msdynmkt_engagementcaptured_REPLACE_WITH_SUFFIX": triggerActions.EngagementCaptured,
+    "msdynmkt_leadengagementcaptured_REPLACE_WITH_SUFFIX": triggerActions.LeadEngagementCaptured
   };
   const unresolved = [];
   for (const [placeholder, value] of Object.entries(map)) {

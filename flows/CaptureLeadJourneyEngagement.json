@@ -1,0 +1,152 @@
+{
+  "name": "Contoso L2R - Capture lead journey engagement",
+  "description": "Lead-audience journeys (J1, J3) raise the 'Lead engagement captured' custom trigger. This flow records each signal as an Engagement Activity on the lead, which the plug-ins score.",
+  "notes": "Trigger: Dataverse 'When an action is performed', catalog msdynmkt_catalog / category msdynmkt_custom (Customer Insights - Journeys custom triggers). The action name suffix differs per environment and comes from TriggerActions.LeadEngagementCaptured in deploy/settings/<env>.json. ctso_externalkey (lead|type|signal time) makes replays a no-op.",
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ctso_sharedcommondataserviceforapps_l2r"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_lead_engagement_captured_trigger_fires": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "BusinessEventsTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "catalog": "msdynmkt_catalog",
+              "category": "msdynmkt_custom",
+              "subscriptionRequest/entityname": "none",
+              "subscriptionRequest/sdkmessagename": "msdynmkt_leadengagementcaptured_REPLACE_WITH_SUFFIX"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Map_activity_type": {
+          "type": "Compose",
+          "runAfter": {},
+          "inputs": {
+            "Email Click": 100000000,
+            "Content Download": 100000001,
+            "Webinar Attended": 100000002,
+            "Pricing Page Visit": 100000003,
+            "Demo Request": 100000004,
+            "Event Attended": 100000005,
+            "Unsubscribed": 100000006
+          }
+        },
+        "External_key": {
+          "type": "Compose",
+          "runAfter": {
+            "Lead_id": [
+              "Succeeded"
+            ]
+          },
+          "inputs": "@{outputs('Lead_id')}|@{triggerOutputs()?['body/InputParameters/msdynmkt_activitytype']}|@{triggerOutputs()?['body/InputParameters/msdynmkt_signaltimestamp']}"
+        },
+        "Find_existing_activity": {
+          "description": "Idempotency: a replayed signal finds its row and is not scored twice.",
+          "type": "OpenApiConnection",
+          "runAfter": {
+            "External_key": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "ctso_engagementactivities",
+              "$select": "ctso_engagementactivityid",
+              "$filter": "ctso_externalkey eq '@{replace(outputs('External_key'), '''', '''''')}'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "If_new_signal": {
+          "type": "If",
+          "runAfter": {
+            "Find_existing_activity": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@length(outputs('Find_existing_activity')?['body/value'])",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Create_engagement_activity": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ctso_engagementactivities",
+                  "item/ctso_name": "@{triggerOutputs()?['body/InputParameters/msdynmkt_activitytype']} via @{triggerOutputs()?['body/InputParameters/msdynmkt_sourcejourney']}",
+                  "item/ctso_externalkey": "@outputs('External_key')",
+                  "item/ctso_activitytype": "@outputs('Map_activity_type')?[triggerOutputs()?['body/InputParameters/msdynmkt_activitytype']]",
+                  "item/ctso_LeadId@odata.bind": "/leads(@{outputs('Lead_id')})",
+                  "item/ctso_occurredon": "@triggerOutputs()?['body/InputParameters/msdynmkt_signaltimestamp']",
+                  "item/ctso_source": "@triggerOutputs()?['body/InputParameters/msdynmkt_sourcejourney']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        },
+        "Lead_id": {
+          "type": "Compose",
+          "runAfter": {
+            "Map_activity_type": [
+              "Succeeded"
+            ]
+          },
+          "inputs": "@triggerOutputs()?['body/InputParameters/msdynmkt_profileid']"
+        }
+      },
+      "outputs": {}
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

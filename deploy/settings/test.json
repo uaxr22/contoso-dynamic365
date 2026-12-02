@@ -46,6 +46,7 @@
   ],
   "TriggerActions": {
     "CustomerOnboardingStarted": "<msdynmkt_customeronboardingstarted_... from test>",
-    "EngagementCaptured": "<msdynmkt_engagementcaptured_... from test>"
+    "EngagementCaptured": "<msdynmkt_engagementcaptured_... from test>",
+    "LeadEngagementCaptured": "<msdynmkt_leadengagementcaptured_suffix>"
   }
 }
