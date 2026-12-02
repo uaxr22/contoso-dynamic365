@@ -523,8 +523,14 @@ async function deployFlows(api, dir, settings) {
       console.log(`+ flow ${flow.name}`);
     }
     if (connectionsBound) {
-      await api.patch(`workflows(${id})`, { statecode: 1, statuscode: 2 });
-      console.log(`  turned on`);
+      try {
+        await api.patch(`workflows(${id})`, { statecode: 1, statuscode: 2 });
+        console.log(`  turned on`);
+      } catch (e) {
+        // Turning a flow on needs a caller who can use the bound connections; the deployment
+        // identity may not have that right, so report it rather than failing the release.
+        console.log(`::warning::Flow '${flow.name}' saved but not turned on: ${e.message.slice(0, 200)}`);
+      }
     } else {
       console.log("  left off: bind connection references in the settings file to turn it on");
     }

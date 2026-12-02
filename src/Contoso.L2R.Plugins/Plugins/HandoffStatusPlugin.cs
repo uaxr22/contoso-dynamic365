@@ -116,6 +116,13 @@ namespace Contoso.L2R.Plugins
             if (lead == null) return;
 
             var triggerName = EnvironmentVariables.GetString(context.SystemService, Schema.Env.TriggerLeadRecycled);
+            if (string.IsNullOrWhiteSpace(triggerName))
+            {
+                // Customer Insights - Journeys not configured in this environment yet: nothing to notify.
+                context.Trace("ctso_TriggerLeadRecycled is not set; skipping journey trigger for lead {0}.", lead.Id);
+                return;
+            }
+
             var reason = post.GetAttributeValue<OptionSetValue>(Schema.SalesHandoff.RejectionReason);
             var reasonLabel = post.FormattedValues.ContainsKey(Schema.SalesHandoff.RejectionReason)
                 ? post.FormattedValues[Schema.SalesHandoff.RejectionReason]

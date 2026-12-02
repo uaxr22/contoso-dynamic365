@@ -64,7 +64,7 @@ jobs:
         run: |
           mkdir -p test-results
           (cd deploy && npm ci --no-audit --no-fund)
-          node --test deploy/provision.test.mjs deploy/ui.test.mjs
+          node --test deploy/provision.test.mjs deploy/ui.test.mjs deploy/demo-data.test.mjs
           node deploy/provision.mjs --dry-run > test-results/provision-dry-run.log
           echo "Dry run planned $(grep -c '^\[dry-run\]' test-results/provision-dry-run.log) Web API calls"
 
@@ -134,6 +134,9 @@ jobs:
 
       - name: Smoke test (live end-to-end, cleans up after itself)
         run: node deploy/smoke-test.mjs --url "${{ vars.DATAVERSE_URL }}"
+
+      - name: Seed demo data (idempotent, dev only)
+        run: node deploy/demo-data.mjs --url "${{ vars.DATAVERSE_URL }}"
 
       - name: Install Power Platform CLI
         run: |
