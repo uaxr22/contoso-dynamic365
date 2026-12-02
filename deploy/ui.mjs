@@ -333,7 +333,7 @@ async function ensureApp(api) {
       if (!/duplicate|already/i.test(e.message)) throw e;
     }
   }
-  return appId;
+  return { appId, sitemapId: sitemap.sitemapid };
 }
 
 export async function deployUi(api) {
@@ -345,18 +345,26 @@ export async function deployUi(api) {
   formIds.push(...await updateForms(api, "ctso_engagementactivity", ACTIVITY_FORM));
   formIds.push(...await updateForms(api, "ctso_scoringrule", RULE_FORM));
 
-  const appId = await ensureApp(api);
+  const { appId, sitemapId } = await ensureApp(api);
 
   const entities = ["lead", "opportunity", "ctso_saleshandoff", "ctso_engagementactivity", "ctso_scoringrule"]
     .map((e) => `<entity>${e}</entity>`).join("");
-  await api.post("PublishXml", {
-    ParameterXml: `<importexportxml><entities>${entities}</entities><appmodules><appmodule>{${appId}}</appmodule></appmodules><sitemaps><sitemap>${APP.uniqueName}</sitemap></sitemaps></importexportxml>`
-  });
+  try {
+    await api.post("PublishXml", { ParameterXml: `<importexportxml><entities>${entities}</entities></importexportxml>` });
+    await api.post("PublishXml", {
+      ParameterXml: `<importexportxml><sitemaps><sitemap>{${sitemapId}}</sitemap></sitemaps><appmodules><appmodule>{${appId}}</appmodule></appmodules></importexportxml>`
+    });
+  } catch (e) {
+    console.log(`  targeted app publish failed (${e.message.slice(0, 120)}); publishing all customizations`);
+    await api.post("PublishAllXml", {});
+  }
 
-  const validation = await api.get(`ValidateApp(AppModuleId=${appId})`);
-  const issues = validation && validation.AppValidationResponse && validation.AppValidationResponse.ValidationIssueList;
-  if (issues && issues.length) {
-    for (const i of issues) console.log(`  app validation: ${i.ErrorType} ${i.Message}`);
+  try {
+    const validation = await api.get(`ValidateApp(AppModuleId=${appId})`);
+    const issues = validation && validation.AppValidationResponse && validation.AppValidationResponse.ValidationIssueList;
+    for (const i of issues || []) console.log(`  app validation: ${i.ErrorType} ${i.Message}`);
+  } catch (e) {
+    console.log(`  app validation unavailable: ${e.message.slice(0, 120)}`);
   }
   console.log(`~ published ${formIds.length} form(s) and app ${APP.name}`);
 }
