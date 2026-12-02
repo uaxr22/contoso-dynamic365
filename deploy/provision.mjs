@@ -237,6 +237,15 @@ export function webResourcePayload(fileName, contentBase64) {
   };
 }
 
+/** Returns the attribute definition to PUT when the live column's field security differs from the schema, else null. */
+export function columnDrift(existing, col) {
+  const want = !!col.secured;
+  if (!existing || existing.IsSecured === undefined || existing.IsSecured === want) return null;
+  const body = Object.fromEntries(Object.entries(existing).filter(([k]) => k === "@odata.type" || !k.startsWith("@")));
+  body.IsSecured = want;
+  return body;
+}
+
 /** Replaces environment-specific placeholders (custom trigger action names) in a flow definition. */
 export function resolveFlowPlaceholders(flowJson, triggerActions = {}) {
   let text = JSON.stringify(flowJson);
@@ -293,6 +302,7 @@ async function client(baseUrl, { dryRun, solution }) {
     }
     const h = { ...headers };
     if (opts.noSolution) delete h["MSCRM.SolutionUniqueName"];
+    if (opts.mergeLabels) h["MSCRM.MergeLabels"] = "true";
     const res = await fetch(baseUrl + API + relative, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
     if ((res.status === 429 || res.status === 503) && attempt <= 5) {
       const wait = Number(res.headers.get("Retry-After") || 5) * 1000;
@@ -313,6 +323,7 @@ async function client(baseUrl, { dryRun, solution }) {
     get: (r) => call("GET", r),
     post: (r, b, opts) => call("POST", r, b, 1, opts),
     patch: (r, b) => call("PATCH", r, b),
+    put: (r, b) => call("PUT", r, b, 1, { mergeLabels: true }),
     del: (r) => call("DELETE", r)
   };
 }
@@ -393,7 +404,15 @@ async function choiceMetadataId(api, name) {
 
 async function ensureColumn(api, table, col, lang) {
   const logical = col.schemaName.toLowerCase();
-  if (await api.get(`EntityDefinitions(LogicalName='${table}')/Attributes(LogicalName='${logical}')?$select=LogicalName`)) return;
+  const existing = await api.get(`EntityDefinitions(LogicalName='${table}')/Attributes(LogicalName='${logical}')`);
+  if (existing) {
+    const change = columnDrift(existing, col);
+    if (change) {
+      await api.put(`EntityDefinitions(LogicalName='${table}')/Attributes(${existing.MetadataId})`, change);
+      console.log(`~ column ${table}.${logical} (secured: ${change.IsSecured})`);
+    }
+    return;
+  }
   const resolved = col.type === "choice" ? { ...col, choiceMetadataId: await choiceMetadataId(api, col.choice) } : col;
   await api.post(`EntityDefinitions(LogicalName='${table}')/Attributes`, columnPayload(resolved, lang));
   console.log(`+ column ${table}.${logical}`);

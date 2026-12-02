@@ -70,8 +70,8 @@
     }
   ],
   "extendColumns": [
-    { "table": "lead", "type": "integer", "schemaName": "ctso_EngagementScore", "displayName": "Engagement score", "min": 0, "max": 1000, "secured": true },
-    { "table": "lead", "type": "choice", "schemaName": "ctso_LeadGrade", "displayName": "Lead grade", "choice": "ctso_leadgrade", "secured": true },
+    { "table": "lead", "type": "integer", "schemaName": "ctso_EngagementScore", "displayName": "Engagement score", "min": 0, "max": 1000 },
+    { "table": "lead", "type": "choice", "schemaName": "ctso_LeadGrade", "displayName": "Lead grade", "choice": "ctso_leadgrade" },
     { "table": "lead", "type": "choice", "schemaName": "ctso_LifecycleStage", "displayName": "Lifecycle stage", "choice": "ctso_lifecyclestage" },
     { "table": "lead", "type": "datetime", "schemaName": "ctso_MqlDate", "displayName": "MQL date" },
     { "table": "lead", "type": "datetime", "schemaName": "ctso_LastEngagedOn", "displayName": "Last engaged on" },

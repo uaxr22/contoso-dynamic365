@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   columnPayload, tablePayload, relationshipPayload, globalChoicePayload,
-  stepPayload, imagePayload, customApiPayload, environmentVariablePayload
+  stepPayload, imagePayload, customApiPayload, environmentVariablePayload, columnDrift
 } from "./provision.mjs";
 
 const schema = JSON.parse(readFileSync(new URL("../schema/schema.json", import.meta.url)));
@@ -160,4 +160,14 @@ test("Custom API privileges use the table's schema-name casing", () => {
     const m = api.executePrivilege.match(/^prv(?:Read|Write|Create|Delete|Append|AppendTo|Assign|Share)(.+)$/);
     assert.ok(m && schemaNames.has(m[1]), `${api.executePrivilege} must end with a table SchemaName`);
   }
+});
+
+test("columnDrift only reports a field-security change, keeping the attribute type", () => {
+  const live = { "@odata.context": "x", "@odata.type": "#Microsoft.Dynamics.CRM.IntegerAttributeMetadata", MetadataId: "m", LogicalName: "ctso_engagementscore", IsSecured: true };
+  const change = columnDrift(live, { schemaName: "ctso_EngagementScore" });
+  assert.equal(change.IsSecured, false);
+  assert.equal(change["@odata.type"], "#Microsoft.Dynamics.CRM.IntegerAttributeMetadata");
+  assert.equal(change["@odata.context"], undefined);
+  assert.equal(columnDrift({ ...live, IsSecured: false }, { schemaName: "x" }), null);
+  assert.equal(columnDrift(live, { schemaName: "x", secured: true }), null);
 });
