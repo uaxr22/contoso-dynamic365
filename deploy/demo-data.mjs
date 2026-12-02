@@ -82,38 +82,50 @@ function makeApi(url, bearer) {
 
 async function seedLead(api, d) {
   const email = emailFor(d.key);
-  const existing = (await api.get(`leads?$select=leadid&$filter=emailaddress1 eq '${email}'`)).value[0];
-  if (existing) { console.log(`= ${d.firstname} ${d.lastname} (already there)`); return; }
-
-  const lead = await api.post("leads", {
-    firstname: d.firstname, lastname: d.lastname, companyname: d.companyname, jobtitle: d.jobtitle,
-    emailaddress1: email, subject: `${d.companyname} - interest from ${d.journey}`,
-    ctso_originatingjourney: d.journey
-  });
-  for (const [type, ago] of d.activities) {
-    await api.post("ctso_engagementactivities", {
-      ctso_activitytype: type, ctso_occurredon: daysAgo(ago), ctso_source: d.journey,
-      "ctso_LeadId@odata.bind": `/leads(${lead.leadid})`
+  let lead = (await api.get(`leads?$select=leadid,statecode&$filter=emailaddress1 eq '${email}'`)).value[0];
+  let action = "=";
+  if (!lead) {
+    lead = await api.post("leads", {
+      firstname: d.firstname, lastname: d.lastname, companyname: d.companyname, jobtitle: d.jobtitle,
+      emailaddress1: email, subject: `${d.companyname} - interest from ${d.journey}`,
+      ctso_originatingjourney: d.journey
     });
+    for (const [type, ago] of d.activities) {
+      await api.post("ctso_engagementactivities", {
+        ctso_activitytype: type, ctso_occurredon: daysAgo(ago), ctso_source: d.journey,
+        "ctso_LeadId@odata.bind": `/leads(${lead.leadid})`
+      });
+    }
+    action = "+";
   }
 
-  const handoff = (await api.get(`ctso_saleshandoffs?$select=ctso_saleshandoffid&$filter=_ctso_leadid_value eq ${lead.leadid}`)).value[0];
-  if (d.outcome === "qualified" && handoff) {
-    await api.patch(`ctso_saleshandoffs(${handoff.ctso_saleshandoffid})`, { ctso_status: HANDOFF.Accepted });
-    await api.patch(`leads(${lead.leadid})`, { budgetstatus: 2, decisionmaker: true, need: 0, purchasetimeframe: 1 });
+  // Bring the lead to its intended outcome; safe to repeat if an earlier run stopped part-way.
+  const open = (lead.statecode ?? 0) === 0;
+  const handoff = (await api.get(`ctso_saleshandoffs?$select=ctso_saleshandoffid,ctso_status&$filter=_ctso_leadid_value eq ${lead.leadid}&$orderby=createdon desc`)).value[0];
+  if (open && d.outcome === "qualified" && handoff) {
+    if (handoff.ctso_status !== HANDOFF.Accepted) {
+      await api.patch(`ctso_saleshandoffs(${handoff.ctso_saleshandoffid})`, { ctso_status: HANDOFF.Accepted });
+    }
+    const patch = { budgetstatus: 2, decisionmaker: true, need: 0, purchasetimeframe: 1 };
+    // Reuse an existing account of the same name instead of tripping duplicate detection.
+    const account = (await api.get(`accounts?$select=accountid&$filter=name eq '${d.companyname.replace(/'/g, "''")}'`)).value[0];
+    if (account) patch["parentaccountid@odata.bind"] = `/accounts(${account.accountid})`;
+    await api.patch(`leads(${lead.leadid})`, patch);
     await api.post(`leads(${lead.leadid})/Microsoft.Dynamics.CRM.QualifyLead`, {
-      CreateAccount: true, CreateContact: true, CreateOpportunity: true, Status: 3
+      CreateAccount: !account, CreateContact: true, CreateOpportunity: true, Status: 3
     });
-  } else if (d.outcome === "rejected" && handoff) {
+    if (action === "=") action = "~";
+  } else if (open && d.outcome === "rejected" && handoff && handoff.ctso_status !== HANDOFF.Rejected) {
     await api.patch(`ctso_saleshandoffs(${handoff.ctso_saleshandoffid})`, {
       ctso_status: HANDOFF.Rejected, ctso_rejectionreason: REJECT.BadTiming,
       ctso_rejectionnotes: "Budget frozen until next financial year; revisit in Q2."
     });
+    if (action === "=") action = "~";
   }
 
   const l = await api.get(`leads(${lead.leadid})?$select=ctso_engagementscore,ctso_lifecyclestage&$expand=ctso_lead_saleshandoff($select=ctso_status)`);
   const stage = l["ctso_lifecyclestage@OData.Community.Display.V1.FormattedValue"] || l.ctso_lifecyclestage;
-  console.log(`+ ${d.firstname} ${d.lastname} (${d.companyname}): score ${l.ctso_engagementscore}, stage ${stage}, handoffs ${l.ctso_lead_saleshandoff.length}`);
+  console.log(`${action} ${d.firstname} ${d.lastname} (${d.companyname}): score ${l.ctso_engagementscore}, stage ${stage}, handoffs ${l.ctso_lead_saleshandoff.length}`);
 }
 
 async function removeLead(api, d) {
