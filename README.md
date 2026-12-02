@@ -81,6 +81,15 @@ Workflow: `.github/workflows/ci-cd.yml`.
 4. Fill in `deploy/settings/<env>.json`: environment-specific values, connection ids (from make.powerapps.com →
    Connections) and the custom-trigger action names (`TriggerActions`). Values left as `<...>` are skipped safely.
 5. Set the repository variable `DEPLOY_ENABLED` to `true`. Until then only *Build and test* runs.
+6. Test and Production stay off until the repository variables `TEST_ENABLED` / `PROD_ENABLED` are `true`.
+
+### Current environment mapping
+
+| GitHub environment | Dataverse | Status |
+|---|---|---|
+| `dev` | Sales Trial, `https://orgf22fa3a6.crm11.dynamics.com` | Configured (app user *Contoso-L2R-Deploy*, System Administrator) |
+| `test` | not yet created | `TEST_ENABLED` not set |
+| `prod` | not yet created | `PROD_ENABLED` not set |
 
 ### Manual steps that stay manual
 

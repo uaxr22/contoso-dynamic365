@@ -150,6 +150,7 @@ jobs:
   deploy-test:
     name: Deploy to Test
     needs: deploy-dev
+    if: vars.TEST_ENABLED == 'true'   # switch on once a licensed test environment exists
     runs-on: ubuntu-latest
     environment: test
     env:
@@ -179,6 +180,7 @@ jobs:
   deploy-prod:
     name: Deploy to Production
     needs: deploy-test
+    if: vars.PROD_ENABLED == 'true'   # switch on once a licensed production environment exists
     runs-on: ubuntu-latest
     environment: prod   # add required reviewers to this GitHub environment
     env:
