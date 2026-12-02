@@ -3,56 +3,134 @@
   "steps": [
     {
       "type": "Contoso.L2R.Plugins.ApplyScoringRulePlugin",
-      "message": "Create", "entity": "ctso_engagementactivity", "stage": 20, "mode": "Sync", "rank": 1
+      "message": "Create",
+      "entity": "ctso_engagementactivity",
+      "stage": 20,
+      "mode": "Sync",
+      "rank": 1
     },
     {
       "type": "Contoso.L2R.Plugins.RollupLeadScorePlugin",
-      "message": "Create", "entity": "ctso_engagementactivity", "stage": 40, "mode": "Sync", "rank": 1,
-      "images": [{ "name": "PostImage", "type": "Post", "attributes": "ctso_leadid,ctso_points,ctso_occurredon" }]
-    },
-    {
-      "type": "Contoso.L2R.Plugins.RollupLeadScorePlugin",
-      "message": "Update", "entity": "ctso_engagementactivity", "stage": 40, "mode": "Sync", "rank": 1,
-      "filteringAttributes": "ctso_leadid,ctso_points,ctso_occurredon,statecode",
+      "message": "Create",
+      "entity": "ctso_engagementactivity",
+      "stage": 40,
+      "mode": "Sync",
+      "rank": 1,
       "images": [
-        { "name": "PreImage", "type": "Pre", "attributes": "ctso_leadid" },
-        { "name": "PostImage", "type": "Post", "attributes": "ctso_leadid,ctso_points,ctso_occurredon" }
+        {
+          "name": "PostImage",
+          "type": "Post",
+          "attributes": "ctso_leadid,ctso_points,ctso_occurredon"
+        }
       ]
     },
     {
       "type": "Contoso.L2R.Plugins.RollupLeadScorePlugin",
-      "message": "Delete", "entity": "ctso_engagementactivity", "stage": 40, "mode": "Sync", "rank": 1,
-      "images": [{ "name": "PreImage", "type": "Pre", "attributes": "ctso_leadid" }]
+      "message": "Update",
+      "entity": "ctso_engagementactivity",
+      "stage": 40,
+      "mode": "Sync",
+      "rank": 1,
+      "filteringAttributes": "ctso_leadid,ctso_points,ctso_occurredon,statecode",
+      "images": [
+        {
+          "name": "PreImage",
+          "type": "Pre",
+          "attributes": "ctso_leadid"
+        },
+        {
+          "name": "PostImage",
+          "type": "Post",
+          "attributes": "ctso_leadid,ctso_points,ctso_occurredon"
+        }
+      ]
+    },
+    {
+      "type": "Contoso.L2R.Plugins.RollupLeadScorePlugin",
+      "message": "Delete",
+      "entity": "ctso_engagementactivity",
+      "stage": 40,
+      "mode": "Sync",
+      "rank": 1,
+      "images": [
+        {
+          "name": "PreImage",
+          "type": "Pre",
+          "attributes": "ctso_leadid"
+        }
+      ]
     },
     {
       "type": "Contoso.L2R.Plugins.LeadQualificationGatePlugin",
-      "message": "QualifyLead", "entity": "lead", "stage": 10, "mode": "Sync", "rank": 1
+      "message": "QualifyLead",
+      "entity": "lead",
+      "stage": 10,
+      "mode": "Sync",
+      "rank": 1
     },
     {
       "type": "Contoso.L2R.Plugins.OpportunityAttributionPlugin",
-      "message": "Create", "entity": "opportunity", "stage": 20, "mode": "Sync", "rank": 1
+      "message": "Create",
+      "entity": "opportunity",
+      "stage": 20,
+      "mode": "Sync",
+      "rank": 1
     },
     {
       "type": "Contoso.L2R.Plugins.OpportunityAttributionPlugin",
-      "message": "Create", "entity": "opportunity", "stage": 40, "mode": "Sync", "rank": 1
+      "message": "Create",
+      "entity": "opportunity",
+      "stage": 40,
+      "mode": "Sync",
+      "rank": 1
     },
     {
       "type": "Contoso.L2R.Plugins.HandoffStatusPlugin",
-      "message": "Update", "entity": "ctso_saleshandoff", "stage": 20, "mode": "Sync", "rank": 1,
+      "message": "Update",
+      "entity": "ctso_saleshandoff",
+      "stage": 20,
+      "mode": "Sync",
+      "rank": 1,
       "filteringAttributes": "ctso_status",
-      "images": [{ "name": "PreImage", "type": "Pre", "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason" }]
+      "images": [
+        {
+          "name": "PreImage",
+          "type": "Pre",
+          "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason"
+        }
+      ]
     },
     {
       "type": "Contoso.L2R.Plugins.HandoffStatusPlugin",
-      "message": "Update", "entity": "ctso_saleshandoff", "stage": 40, "mode": "Sync", "rank": 1,
+      "message": "Update",
+      "entity": "ctso_saleshandoff",
+      "stage": 40,
+      "mode": "Sync",
+      "rank": 1,
       "filteringAttributes": "ctso_status",
-      "images": [{ "name": "PreImage", "type": "Pre", "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason" }]
+      "images": [
+        {
+          "name": "PreImage",
+          "type": "Pre",
+          "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason"
+        }
+      ]
     },
     {
       "type": "Contoso.L2R.Plugins.HandoffJourneyTriggerPlugin",
-      "message": "Update", "entity": "ctso_saleshandoff", "stage": 40, "mode": "Async", "rank": 1,
+      "message": "Update",
+      "entity": "ctso_saleshandoff",
+      "stage": 40,
+      "mode": "Async",
+      "rank": 1,
       "filteringAttributes": "ctso_status",
-      "images": [{ "name": "PostImage", "type": "Post", "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason,ctso_scoreathandoff" }]
+      "images": [
+        {
+          "name": "PostImage",
+          "type": "Post",
+          "attributes": "ctso_status,ctso_leadid,ctso_rejectionreason,ctso_scoreathandoff"
+        }
+      ]
     }
   ],
   "customApis": [
@@ -63,12 +141,32 @@
       "bindingType": "Global",
       "isFunction": false,
       "executePrivilege": "prvWritectso_EngagementActivity",
-      "request": [{ "uniqueName": "LeadId", "type": "Guid", "optional": false }],
+      "request": [
+        {
+          "uniqueName": "LeadId",
+          "type": "Guid",
+          "optional": false,
+          "description": "Id of the lead to recalculate"
+        }
+      ],
       "response": [
-        { "uniqueName": "NewScore", "type": "Integer" },
-        { "uniqueName": "PreviousScore", "type": "Integer" },
-        { "uniqueName": "BecameMql", "type": "Boolean" }
-      ]
+        {
+          "uniqueName": "NewScore",
+          "type": "Integer",
+          "description": "Score after recalculation"
+        },
+        {
+          "uniqueName": "PreviousScore",
+          "type": "Integer",
+          "description": "Score before recalculation"
+        },
+        {
+          "uniqueName": "BecameMql",
+          "type": "Boolean",
+          "description": "True when the lead crossed the MQL threshold"
+        }
+      ],
+      "description": "Recalculates a lead's engagement score from its Engagement Activity ledger and applies grade, lifecycle stage and MQL handoff."
     }
   ],
   "workflowActivities": [

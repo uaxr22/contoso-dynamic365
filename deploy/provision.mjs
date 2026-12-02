@@ -176,6 +176,7 @@ export function customApiPayload(api, pluginTypeId) {
     uniquename: api.uniqueName,
     name: api.uniqueName,
     displayname: api.displayName,
+    description: api.description || api.displayName,
     bindingtype: api.bindingType === "Global" ? 0 : 1,
     isfunction: !!api.isFunction,
     allowedcustomprocessingsteptype: 0,
@@ -183,10 +184,11 @@ export function customApiPayload(api, pluginTypeId) {
     "PluginTypeId@odata.bind": `/plugintypes(${pluginTypeId})`,
     CustomAPIRequestParameters: api.request.map((p) => ({
       uniquename: p.uniqueName, name: `${api.uniqueName}.${p.uniqueName}`, displayname: p.uniqueName,
-      type: t(p.type), isoptional: !!p.optional
+      description: p.description || p.uniqueName, type: t(p.type), isoptional: !!p.optional
     })),
     CustomAPIResponseProperties: api.response.map((p) => ({
-      uniquename: p.uniqueName, name: `${api.uniqueName}.${p.uniqueName}`, displayname: p.uniqueName, type: t(p.type)
+      uniquename: p.uniqueName, name: `${api.uniqueName}.${p.uniqueName}`, displayname: p.uniqueName,
+      description: p.description || p.uniqueName, type: t(p.type)
     }))
   };
 }
