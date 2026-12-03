@@ -97,4 +97,20 @@ Segment queries: `segments.json`. Email copy: `emails.json` (17 emails, all Read
 | J4 Webinar programme | Live | Segment SEG-02, repeats monthly. No Events app event, so "checked in" = reminder email opened within 3 days, which activates *Engagement captured* (Webinar Attended, J4). |
 | J5 Customer onboarding | Live | Day 0 Welcome aboard → day 3 Set-up guide → day 14 *How are we doing?* (reply-based; no Customer Voice in the trial) → day 30 *Refer a friend*. |
 
+**After the CI-J reinstall (2026-12-03).** The reinstall stopped every journey and trigger, so each journey
+above was republished as a copy with the same name; the originals are kept as `(stopped) …`. The built-in
+*Lead Created* trigger still cannot deliver events (see the README known issue), so one stand-in runs alongside:
+
+| Journey | Status | Notes |
+|---|---|---|
+| J1 Welcome & nurture (interim) | Live | Segment-based copy of J1 on SEG-01, "one-time journey where newly added audience members can start any time". Same steps, exits and emails. Stop it once the relay is fixed. |
+
+SEG-04 *MQL leads awaiting sales* and SEG-05 *Recycled leads* (lead lifecycle stage = MQL / Recycled) were
+created as possible stand-ins for J2/J3 but are not used: custom triggers turned out to work.
+
+How the switch was made: a journey's start type cannot be changed in the designer, so the copy's
+`msdynmkt_journeyjson` was patched (`type 1`, `typeName "scheduled"`, `msdynmkt_triggertype 0`) and the
+segment was then chosen in the designer. The audience id is the `msdynmkt_segment` id, not the
+`msdynmkt_segmentdefinition` id.
+
 Extra triggers created: **Lead engagement captured** (custom, lead audience, attributes `activitytype`, `sourcejourney`; flow *Capture lead journey engagement*) and **Sales handoff created** (Dataverse, ctso_saleshandoff create, audience lead via `ctso_leadid`).

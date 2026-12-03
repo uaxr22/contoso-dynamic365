@@ -117,3 +117,26 @@ node deploy/provision.mjs --url ... --only schema,webresources   # run selected 
   code snippet; adjust if your snippet differs.
 - Real-time journeys, segments and emails are configured in the app from the spec; move them between environments
   using solution support where your Customer Insights – Journeys version offers it, otherwise rebuild from the spec.
+
+### Known issue: CI-J event relay in the dev Marketing Trial (open with Microsoft)
+
+The built-in **Lead Created** trigger never reaches journeys in dev. Every lead create fails the system step
+`Cxp-BusinessEvent-EventRelay-msdynmkt_leadcreated` with:
+
+> A SASKey has not been configured for ServiceEndpoint orch-engine-eventrelaysvc-cdsevents
+
+The service endpoint is owned by Customer Insights – Journeys, not by this solution, and a full CI-J
+uninstall/reinstall (2026-12-03) did not fix it. A Microsoft support ticket is needed (org
+`8721923d-06ee-f111-a5de-7c1e526500a6`, example system job `bbd28809-ceee-f111-84e9-0022481b0e51`).
+
+What is **not** affected: custom triggers (*Sales handoff created*, *Lead recycled*, *Customer onboarding started*,
+*Engagement captured*, *Lead engagement captured*) run on their own `Cxp-CustomEvent-*` steps, and segment-based
+journeys use segment refresh. Both work.
+
+Interim workaround: **J1 Welcome & nurture (interim)** is a segment-based copy of J1 on SEG-01 (one-time journey,
+newly added members can start any time). New leads join it at the next segment refresh rather than instantly.
+When Microsoft fixes the relay, stop the interim journey; the trigger-based J1 is already live and takes over.
+
+After any CI-J reinstall: emails revert to Draft, custom triggers and journeys are stopped. Re-mark emails
+*Ready to send*, *Restart* each trigger, rename the stopped journeys, then *Create a copy* of each with the
+original name and publish (reset the start time on segment journeys to a future time).
