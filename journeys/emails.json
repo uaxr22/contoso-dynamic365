@@ -2,7 +2,7 @@
   "notes": "Email content for the Customer Insights - Journeys build. Each email is created from the 'J1 Welcome to Contoso' email (default brand sender, default compliance profile) with these values swapped in, then marked Ready to send. purpose: Commercial unless stated.",
   "emails": [
     { "name": "J1 Welcome to Contoso", "subject": "Welcome to Contoso", "preview": "Here's how we help teams like yours grow revenue.",
-      "body": "Hi there, thanks for your interest in Contoso. Over the next few weeks we'll share practical ideas, customer stories and a short product tour to help your team turn more leads into revenue. Reply to this email any time with questions." },
+      "body": "Hi there, thanks for your interest in Contoso. Over the next few weeks we'll share practical ideas, customer stories and a short product tour to help your team turn more leads into revenue. Reply to this email any time with questions.", "button": { "text": "Take the 5-minute tour", "url": "https://www.contoso.com/product-tour", "alias": "product-tour" } },
     { "name": "J1 Customer stories", "subject": "How teams like yours win with Contoso", "preview": "Three short stories from customers in your industry.",
       "body": "Thanks for taking a look at our welcome email. Here are three short stories from customers who cut their lead response time in half and lifted win rates within a quarter. If any of them sounds like your team, reply and we'll set up a call." },
     { "name": "J1 5-minute product tour", "subject": "Take the 5-minute Contoso tour", "preview": "See lead scoring, handoff and journeys in one short walkthrough.",
