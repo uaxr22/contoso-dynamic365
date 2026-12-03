@@ -1,0 +1,17 @@
+{
+  "notes": "Real-time segment queries as stored in msdynmkt_segmentdefinition.msdynmkt_segmentquery. Create the segment in the designer (name + audience), then PATCH msdynmkt_segmentquery with the text below, reload the designer to check it renders, and mark it Ready to use. Account and Opportunity must be added to the segmentation tables (+ Add table) first. Industry codes: 12 Durable Manufacturing, 16 Financial, 22 Non-Durable Merchandise Retail.",
+  "segments": [
+    {
+      "id": "SEG-01", "name": "SEG-01 Nurture leads", "audience": "lead",
+      "query": "PROFILE(lead).FILTER(statecode == 0 && ctso_lifecyclestage == 100000000 && ISNOTNULL(emailaddress1))"
+    },
+    {
+      "id": "SEG-02", "name": "SEG-02 Engaged prospects", "audience": "contact",
+      "query": "PROFILE(contact).RELATEOPTIONAL(contact_customer_accounts, account_1).RELATEOPTIONAL(lead_parent_contact, lead_1).FILTER(account_1.industrycode IN [12,16,22] && lead_1.ctso_engagementscore >= 30) EXCEPT PROFILE(contact).RELATEOPTIONAL(contact_customer_accounts, opportunity_1, RELATEOPTIONAL(opportunity_customer_accounts, opportunity_1__1)).FILTER(opportunity_1__1.statecode == 1)"
+    },
+    {
+      "id": "SEG-03", "name": "SEG-03 New customers (90 days)", "audience": "contact",
+      "query": "PROFILE(contact).RELATEOPTIONAL(contact_customer_accounts, opportunity_1, RELATEOPTIONAL(opportunity_customer_accounts, opportunity_1__1)).FILTER(opportunity_1__1.statecode == 1 && DATEDIFF(DAY, DATETIMEUTCNOW(), opportunity_1__1.actualclosedate) >= -90)"
+    }
+  ]
+}

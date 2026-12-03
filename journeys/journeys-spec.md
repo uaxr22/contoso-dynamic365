@@ -84,3 +84,17 @@ If the snippet shows different parameter names for the custom attributes, update
 - [ ] Reject the handoff with *Bad timing* → stage Recycled, score 30, J3 entered on the 90-day branch.
 - [ ] Re-score to MQL, accept, fill BANT, qualify → opportunity has journey + score; handoff Converted.
 - [ ] Close as won → contact enters J5; 3 onboarding tasks created for the owner.
+
+## 6. As built in Marketing Trial (dev)
+
+Segment queries: `segments.json`. Email copy: `emails.json` (17 emails, all Ready to send, default brand sender).
+
+| Journey | Status | How it differs from the spec above |
+|---|---|---|
+| J1 Welcome & nurture | Live | Repeat: never. "Link clicked within 3 days" is a wait-for-interaction step with a 3-day timeout. The click activates **Lead engagement captured** (lead audience) instead of *Engagement captured*. Exit: *Sales handoff created*. No A/B test on the subject. |
+| J2 MQL fast-track | Live | The Dataverse trigger exposes no date fields, so "wait until SLA due" is a fixed 1-day wait (SLA is 8 business hours). "Still pending" = lead lifecycle stage is MQL. No SMS (no SMS provider in the trial). |
+| J3 Recycle & re-engage | Live | Branches on `rejectionreason`: Bad timing → 90 days → *Is now a better time?*; No contact made → *Webinar alternative*; Not a fit → exit; other → *Content track B*. No SMS. |
+| J4 Webinar programme | Draft until SEG-02 finishes its first sync | Segment SEG-02, repeats monthly. No Events app event, so "checked in" = reminder email opened within 3 days, which activates *Engagement captured* (Webinar Attended, J4). |
+| J5 Customer onboarding | Live | Day 0 Welcome aboard → day 3 Set-up guide → day 14 *How are we doing?* (reply-based; no Customer Voice in the trial) → day 30 *Refer a friend*. |
+
+Extra triggers created: **Lead engagement captured** (custom, lead audience, attributes `activitytype`, `sourcejourney`; flow *Capture lead journey engagement*) and **Sales handoff created** (Dataverse, ctso_saleshandoff create, audience lead via `ctso_leadid`).
