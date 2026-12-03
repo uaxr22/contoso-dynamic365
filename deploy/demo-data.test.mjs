@@ -27,3 +27,10 @@ test("demo emails use the reserved example.com domain and are unique", () => {
   assert.equal(new Set(emails).size, emails.length);
   for (const e of emails) assert.match(e, /@demo\.example\.com$/);
 });
+
+test("demo data gives every journey segment at least one member", async () => {
+  const { DEMO_LEADS: leads, INDUSTRY: ind } = await import("./demo-data.mjs");
+  const seg2 = new Set([ind.DurableManufacturing, ind.Financial, ind.NonDurableRetail]);
+  assert.ok(leads.some((d) => d.contact && seg2.has(d.industry) && !d.win), "SEG-02 needs an engaged, not-yet-won contact");
+  assert.ok(leads.some((d) => d.win && d.outcome === "qualified"), "SEG-03 needs a won opportunity");
+});

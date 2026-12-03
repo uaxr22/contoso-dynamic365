@@ -14,19 +14,23 @@ const API = "/api/data/v9.2/";
 const T = { EmailClick: 100000000, ContentDownload: 100000001, Webinar: 100000002, Pricing: 100000003, Demo: 100000004, Event: 100000005 };
 const HANDOFF = { Accepted: 100000001, Rejected: 100000002 };
 const REJECT = { BadTiming: 100000001 };
+// Standard account industrycode values used by segment SEG-02.
+export const INDUSTRY = { DurableManufacturing: 12, Financial: 16, NonDurableRetail: 22 };
 
 export const DEMO_LEADS = [
   {
     key: "alice.morgan", firstname: "Alice", lastname: "Morgan", companyname: "Fabrikam Manufacturing", jobtitle: "Head of Operations",
     journey: "J4 Webinar programme",
     activities: [[T.Webinar, 12], [T.Pricing, 4], [T.Demo, 1]],
-    outcome: "pending" // MQL with an open handoff awaiting sales
+    outcome: "pending", // MQL with an open handoff awaiting sales
+    industry: INDUSTRY.DurableManufacturing, contact: true // parent contact + account: a SEG-02 "Engaged prospect"
   },
   {
     key: "ben.carter", firstname: "Ben", lastname: "Carter", companyname: "Northwind Traders", jobtitle: "Procurement Director",
     journey: "J1 Welcome & nurture",
     activities: [[T.ContentDownload, 20], [T.Webinar, 9], [T.Demo, 3]],
-    outcome: "qualified" // accepted, BANT complete, converted to an opportunity
+    outcome: "qualified", // accepted, BANT complete, converted to an opportunity
+    industry: INDUSTRY.NonDurableRetail, win: true // opportunity won: SEG-03 customer, onboarding flow + J5
   },
   {
     key: "chloe.davies", firstname: "Chloe", lastname: "Davies", companyname: "Adatum Corporation", jobtitle: "IT Manager",
@@ -128,6 +132,40 @@ async function seedLead(api, d) {
   console.log(`${action} ${d.firstname} ${d.lastname} (${d.companyname}): score ${l.ctso_engagementscore}, stage ${stage}, handoffs ${l.ctso_lead_saleshandoff.length}`);
 }
 
+const q = (v) => String(v).replace(/'/g, "''");
+
+/** Industry, parent contact and won opportunity, so the journey segments have members. Idempotent. */
+async function enrichLead(api, d) {
+  if (!d.industry && !d.contact && !d.win) return;
+  const lead = (await api.get(`leads?$select=leadid,statecode,_parentcontactid_value&$filter=emailaddress1 eq '${emailFor(d.key)}'`)).value[0];
+  if (!lead) return;
+  let account = (await api.get(`accounts?$select=accountid,industrycode&$filter=name eq '${q(d.companyname)}'`)).value[0];
+  if (!account && d.contact) account = await api.post("accounts", { name: d.companyname, industrycode: d.industry });
+  if (account && d.industry && account.industrycode !== d.industry) await api.patch(`accounts(${account.accountid})`, { industrycode: d.industry });
+  if (d.contact && account && lead.statecode === 0 && !lead._parentcontactid_value) {
+    let contact = (await api.get(`contacts?$select=contactid&$filter=emailaddress1 eq '${emailFor(d.key)}'`)).value[0];
+    if (!contact) {
+      contact = await api.post("contacts", {
+        firstname: d.firstname, lastname: d.lastname, jobtitle: d.jobtitle, emailaddress1: emailFor(d.key),
+        "parentcustomerid_account@odata.bind": `/accounts(${account.accountid})`
+      });
+    }
+    await api.patch(`leads(${lead.leadid})`, {
+      "parentcontactid@odata.bind": `/contacts(${contact.contactid})`, "parentaccountid@odata.bind": `/accounts(${account.accountid})`
+    });
+  }
+  if (d.win) {
+    const opp = (await api.get(`opportunities?$select=opportunityid,statecode&$filter=_originatingleadid_value eq ${lead.leadid}`)).value[0];
+    if (opp && opp.statecode === 0) {
+      await api.post("WinOpportunity", {
+        Status: 3,
+        OpportunityClose: { subject: `Won: ${d.companyname}`, "opportunityid@odata.bind": `/opportunities(${opp.opportunityid})` }
+      });
+    }
+  }
+  console.log(`  enriched ${d.firstname} ${d.lastname}${d.industry ? `, industry ${d.industry}` : ""}${d.contact ? ", contact" : ""}${d.win ? ", won" : ""}`);
+}
+
 async function removeLead(api, d) {
   const lead = (await api.get(`leads?$select=leadid&$filter=emailaddress1 eq '${emailFor(d.key)}'`)).value[0];
   if (!lead) return;
@@ -150,6 +188,7 @@ async function main() {
   const api = makeApi(url, await token(url));
   const remove = process.argv.includes("--remove");
   for (const d of DEMO_LEADS) await (remove ? removeLead(api, d) : seedLead(api, d));
+  if (!remove) for (const d of DEMO_LEADS) await enrichLead(api, d);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
